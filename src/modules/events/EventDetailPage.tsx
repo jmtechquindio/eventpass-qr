@@ -61,7 +61,8 @@ export function EventDetailPage() {
 
   const copyPublicLink = () => {
     if (!event) return;
-    const url = `${window.location.origin}/registro/${event.slug}`;
+    const base = import.meta.env.BASE_URL.endsWith('/') ? import.meta.env.BASE_URL : `${import.meta.env.BASE_URL}/`;
+    const url = `${window.location.origin}${base}registro/${event.slug}`;
     navigator.clipboard.writeText(url);
     setCopied(true);
     setTimeout(() => setCopied(false), 2000);
@@ -133,12 +134,12 @@ export function EventDetailPage() {
           </Button>
 
           {(event.status === 'published' || event.status === 'active') && (
-            <a href={`/registro/${event.slug}`} target="_blank" rel="noreferrer">
+            <Link to={`/registro/${event.slug}`} target="_blank" rel="noreferrer">
               <Button size="sm">
                 <ExternalLink className="h-3.5 w-3.5" />
                 Abrir Página Pública
               </Button>
-            </a>
+            </Link>
           )}
         </div>
       </div>

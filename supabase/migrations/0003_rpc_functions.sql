@@ -13,7 +13,7 @@ CREATE OR REPLACE FUNCTION public.create_organization_with_owner(
 RETURNS public.organizations
 LANGUAGE plpgsql
 SECURITY DEFINER
-SET search_path = public
+SET search_path = public, extensions
 AS $$
 DECLARE
   v_uid uuid := auth.uid();
@@ -52,7 +52,7 @@ CREATE OR REPLACE FUNCTION public.create_event_with_defaults(
 RETURNS public.events
 LANGUAGE plpgsql
 SECURITY DEFINER
-SET search_path = public
+SET search_path = public, extensions
 AS $$
 DECLARE
   v_uid uuid := auth.uid();
@@ -110,7 +110,7 @@ CREATE OR REPLACE FUNCTION public.get_public_event_by_slug(p_slug text)
 RETURNS jsonb
 LANGUAGE plpgsql
 SECURITY DEFINER
-SET search_path = public
+SET search_path = public, extensions
 AS $$
 DECLARE
   v_event public.events;
@@ -183,7 +183,7 @@ CREATE OR REPLACE FUNCTION public.register_attendee_for_event(
 RETURNS jsonb
 LANGUAGE plpgsql
 SECURITY DEFINER
-SET search_path = public
+SET search_path = public, extensions
 AS $$
 DECLARE
   v_uid uuid := auth.uid();
@@ -333,7 +333,7 @@ CREATE OR REPLACE FUNCTION public.validate_and_checkin_qr(
 RETURNS jsonb
 LANGUAGE plpgsql
 SECURITY DEFINER
-SET search_path = public
+SET search_path = public, extensions
 AS $$
 DECLARE
   v_uid uuid := auth.uid();
@@ -477,7 +477,7 @@ CREATE OR REPLACE FUNCTION public.manual_checkin_registration(
 RETURNS jsonb
 LANGUAGE plpgsql
 SECURITY DEFINER
-SET search_path = public
+SET search_path = public, extensions
 AS $$
 DECLARE
   v_uid uuid := auth.uid();
@@ -543,7 +543,7 @@ CREATE OR REPLACE FUNCTION public.regenerate_qr_credential(p_registration_id uui
 RETURNS jsonb
 LANGUAGE plpgsql
 SECURITY DEFINER
-SET search_path = public
+SET search_path = public, extensions
 AS $$
 DECLARE
   v_uid uuid := auth.uid();
@@ -584,7 +584,7 @@ CREATE OR REPLACE FUNCTION public.get_event_dashboard_stats(p_event_id uuid)
 RETURNS jsonb
 LANGUAGE plpgsql
 SECURITY DEFINER
-SET search_path = public
+SET search_path = public, extensions
 AS $$
 DECLARE
   v_uid uuid := auth.uid();
@@ -639,3 +639,5 @@ BEGIN
   );
 END;
 $$;
+
+NOTIFY pgrst, 'reload schema';

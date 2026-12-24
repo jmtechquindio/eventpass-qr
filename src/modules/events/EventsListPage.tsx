@@ -184,15 +184,15 @@ export function EventsListPage() {
                       </Button>
                     </Link>
                     {(ev.status === 'published' || ev.status === 'active') && (
-                      <a
-                        href={`/registro/${ev.slug}`}
+                      <Link
+                        to={`/registro/${ev.slug}`}
                         target="_blank"
                         rel="noreferrer"
                         className="inline-flex items-center gap-1 text-xs font-medium text-blue-600 hover:underline"
                       >
                         Página pública
                         <ExternalLink className="h-3 w-3" />
-                      </a>
+                      </Link>
                     )}
                   </div>
                 </CardContent>
