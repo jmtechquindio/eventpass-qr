@@ -641,3 +641,15 @@ END;
 $$;
 
 NOTIFY pgrst, 'reload schema';
+
+-- Explicit execute grants for PostgREST / Supabase API
+GRANT EXECUTE ON FUNCTION public.create_organization_with_owner(text, text, text, text) TO authenticated;
+GRANT EXECUTE ON FUNCTION public.create_event_with_defaults(uuid, text, text, text, timestamptz, timestamptz, text, text, integer) TO authenticated;
+GRANT EXECUTE ON FUNCTION public.get_public_event_by_slug(text) TO anon, authenticated;
+GRANT EXECUTE ON FUNCTION public.register_attendee_for_event(uuid, text, text, text, text, text, text, text, text, text, jsonb, text, boolean) TO anon, authenticated;
+GRANT EXECUTE ON FUNCTION public.validate_and_checkin_qr(uuid, text, text) TO authenticated;
+GRANT EXECUTE ON FUNCTION public.manual_checkin_registration(uuid, uuid, text) TO authenticated;
+GRANT EXECUTE ON FUNCTION public.regenerate_qr_credential(uuid) TO authenticated;
+GRANT EXECUTE ON FUNCTION public.get_event_dashboard_stats(uuid) TO authenticated;
+
+NOTIFY pgrst, 'reload schema';
