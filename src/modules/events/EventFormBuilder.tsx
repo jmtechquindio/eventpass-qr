@@ -1,0 +1,256 @@
+import { useEffect, useState } from 'react';
+import { ListChecks, Plus, Trash2 } from 'lucide-react';
+import { supabase } from '@/services/supabase';
+import type { EventRecord, FieldType, RegistrationField } from '@/types/domain';
+import { slugify } from '@/utils/format';
+import { Button } from '@/components/ui/Button';
+import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/Card';
+import { Input, Select } from '@/components/ui/Input';
+
+interface Props {
+  event: EventRecord;
+  onEventUpdated: (ev: EventRecord) => void;
+}
+
+export function EventFormBuilder({ event, onEventUpdated }: Props) {
+  const [fields, setFields] = useState<RegistrationField[]>([]);
+  const [newLabel, setNewLabel] = useState('');
+  const [newType, setNewType] = useState<FieldType>('text');
+  const [newOptions, setNewOptions] = useState('');
+  const [savingRules, setSavingRules] = useState(false);
+
+  const loadFields = async () => {
+    if (!supabase) return;
+    const { data } = await supabase
+      .from('registration_fields')
+      .select('*')
+      .eq('event_id', event.id)
+      .order('sort_order', { ascending: true });
+    if (data) setFields(data as RegistrationField[]);
+  };
+
+  useEffect(() => {
+    loadFields();
+  }, [event.id]);
+
+  const toggleField = async (field: RegistrationField, key: 'is_enabled' | 'is_required') => {
+    if (!supabase) return;
+    const nextVal = !field[key];
+    await supabase
+      .from('registration_fields')
+      .update({ [key]: nextVal })
+      .eq('id', field.id);
+    loadFields();
+  };
+
+  const addCustomField = async () => {
+    if (!supabase || !newLabel.trim()) return;
+    const key = `custom_${slugify(newLabel)}_${Date.now().toString().slice(-4)}`;
+    const optionsArray =
+      newType === 'select'
+        ? newOptions
+            .split(',')
+            .map((s) => s.trim())
+            .filter(Boolean)
+        : [];
+
+    await supabase.from('registration_fields').insert({
+      event_id: event.id,
+      field_key: key,
+      label: newLabel.trim(),
+      field_type: newType,
+      is_system: false,
+      is_enabled: true,
+      is_required: false,
+      options: optionsArray,
+      sort_order: fields.length + 1,
+    });
+
+    setNewLabel('');
+    setNewOptions('');
+    loadFields();
+  };
+
+  const deleteCustomField = async (id: string) => {
+    if (!supabase) return;
+    await supabase.from('registration_fields').delete().eq('id', id);
+    loadFields();
+  };
+
+  const updateRule = async (patch: Partial<EventRecord>) => {
+    if (!supabase) return;
+    setSavingRules(true);
+    const { data } = await supabase
+      .from('events')
+      .update(patch)
+      .eq('id', event.id)
+      .select('*')
+      .single();
+    setSavingRules(false);
+    if (data) onEventUpdated(data as EventRecord);
+  };
+
+  return (
+    <div className="space-y-6">
+      <Card>
+        <CardHeader>
+          <CardTitle>Reglas de Inscripción y Estado</CardTitle>
+          <CardDescription>
+            Controla la publicación, límites de duplicados y autorización de datos personales.
+          </CardDescription>
+        </CardHeader>
+        <CardContent className="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <Select
+            label="Estado del evento"
+            value={event.status}
+            disabled={savingRules}
+            onChange={(e) => updateRule({ status: e.target.value as EventRecord['status'] })}
+          >
+            <option value="draft">Borrador (no visible al público)</option>
+            <option value="published">Publicado (inscripciones abiertas)</option>
+            <option value="active">Activo (en curso)</option>
+            <option value="finished">Finalizado</option>
+            <option value="cancelled">Cancelado</option>
+          </Select>
+
+          <Input
+            label="Capacidad máxima"
+            type="number"
+            defaultValue={event.max_capacity}
+            onBlur={(e) => {
+              const val = Number(e.target.value);
+              if (val > 0 && val !== event.max_capacity) updateRule({ max_capacity: val });
+            }}
+          />
+
+          <label className="flex items-center gap-2.5 text-sm text-slate-700 cursor-pointer pt-2">
+            <input
+              type="checkbox"
+              checked={event.public_registration_enabled}
+              onChange={(e) => updateRule({ public_registration_enabled: e.target.checked })}
+            />
+            Habilitar registro público mediante enlace
+          </label>
+
+          <label className="flex items-center gap-2.5 text-sm text-slate-700 cursor-pointer pt-2">
+            <input
+              type="checkbox"
+              checked={event.allow_duplicate_document}
+              onChange={(e) => updateRule({ allow_duplicate_document: e.target.checked })}
+            />
+            Permitir mismo número de documento más de una vez
+          </label>
+
+          <label className="flex items-center gap-2.5 text-sm text-slate-700 cursor-pointer">
+            <input
+              type="checkbox"
+              checked={event.allow_duplicate_email}
+              onChange={(e) => updateRule({ allow_duplicate_email: e.target.checked })}
+            />
+            Permitir correo electrónico duplicado
+          </label>
+
+          <label className="flex items-center gap-2.5 text-sm text-slate-700 cursor-pointer">
+            <input
+              type="checkbox"
+              checked={event.require_privacy_consent}
+              onChange={(e) => updateRule({ require_privacy_consent: e.target.checked })}
+            />
+            Exigir autorización de datos (Ley 1581 de 2012)
+          </label>
+        </CardContent>
+      </Card>
+
+      <Card>
+        <CardHeader>
+          <CardTitle className="flex items-center gap-2">
+            <ListChecks className="h-5 w-5 text-blue-600" />
+            Campos del Formulario
+          </CardTitle>
+          <CardDescription>
+            Activa, desactiva o marca como obligatorios los campos del formulario y agrega preguntas personalizadas.
+          </CardDescription>
+        </CardHeader>
+        <CardContent className="space-y-4">
+          <div className="divide-y divide-slate-100 border border-slate-200 rounded-xl overflow-hidden">
+            {fields.map((f) => (
+              <div key={f.id} className="px-4 py-3 flex items-center justify-between gap-4 bg-white">
+                <div>
+                  <p className="text-sm font-medium text-slate-900">
+                    {f.label}{' '}
+                    <span className="text-xs text-slate-400 font-normal">({f.field_type})</span>
+                  </p>
+                  {f.field_type === 'select' && f.options?.length > 0 && (
+                    <p className="text-xs text-slate-500">Opciones: {f.options.join(', ')}</p>
+                  )}
+                </div>
+                <div className="flex items-center gap-4 text-xs">
+                  <label className="flex items-center gap-1.5 cursor-pointer">
+                    <input
+                      type="checkbox"
+                      checked={f.is_enabled}
+                      onChange={() => toggleField(f, 'is_enabled')}
+                    />
+                    Activo
+                  </label>
+                  <label className="flex items-center gap-1.5 cursor-pointer">
+                    <input
+                      type="checkbox"
+                      checked={f.is_required}
+                      disabled={!f.is_enabled}
+                      onChange={() => toggleField(f, 'is_required')}
+                    />
+                    Obligatorio
+                  </label>
+                  {!f.is_system && (
+                    <button
+                      type="button"
+                      onClick={() => deleteCustomField(f.id)}
+                      className="text-slate-400 hover:text-rose-600 cursor-pointer"
+                    >
+                      <Trash2 className="h-4 w-4" />
+                    </button>
+                  )}
+                </div>
+              </div>
+            ))}
+          </div>
+
+          <div className="p-4 bg-slate-50 rounded-xl border border-slate-200 space-y-3">
+            <p className="text-xs font-semibold uppercase tracking-wider text-slate-500">
+              Agregar pregunta personalizada
+            </p>
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+              <Input
+                placeholder="Ej. Restricción alimentaria"
+                value={newLabel}
+                onChange={(e) => setNewLabel(e.target.value)}
+              />
+              <Select
+                value={newType}
+                onChange={(e) => setNewType(e.target.value as FieldType)}
+              >
+                <option value="text">Texto corto</option>
+                <option value="select">Lista desplegable</option>
+                <option value="textarea">Texto largo</option>
+                <option value="checkbox">Casilla de verificación</option>
+                <option value="number">Número</option>
+              </Select>
+              <Button type="button" onClick={addCustomField} variant="secondary">
+                <Plus className="h-4 w-4" />
+                Agregar Campo
+              </Button>
+            </div>
+            {newType === 'select' && (
+              <Input
+                placeholder="Opciones separadas por coma (ej. Ninguna, Vegetariano, Vegano)"
+                value={newOptions}
+                onChange={(e) => setNewOptions(e.target.value)}
+              />
+            )}
+          </div>
+        </CardContent>
+      </Card>
+    </div>
+  );
+}

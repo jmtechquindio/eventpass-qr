@@ -1,0 +1,433 @@
+import { useEffect, useRef, useState } from 'react';
+import { Html5Qrcode } from 'html5-qrcode';
+import { AnimatePresence, motion } from 'motion/react';
+import {
+  AlertTriangle,
+  Camera,
+  CameraOff,
+  CheckCircle2,
+  RefreshCw,
+  Search,
+  UserCheck,
+  WifiOff,
+  XCircle,
+} from 'lucide-react';
+import { useAuth } from '@/hooks/useAuth';
+import { supabase } from '@/services/supabase';
+import type { CheckInResponse, EventRecord, RegistrationWithAttendee } from '@/types/domain';
+import { formatDateTime } from '@/utils/format';
+import { Button } from '@/components/ui/Button';
+import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/Card';
+import { Input, Select } from '@/components/ui/Input';
+
+export function ScannerPage() {
+  const { activeOrg } = useAuth();
+  const [events, setEvents] = useState<EventRecord[]>([]);
+  const [selectedEventId, setSelectedEventId] = useState<string>('');
+  const [isOnline, setIsOnline] = useState<boolean>(navigator.onLine);
+
+  // Camera state
+  const [scanning, setScanning] = useState(false);
+  const [facingMode, setFacingMode] = useState<'environment' | 'user'>('environment');
+  const [cameraError, setCameraError] = useState<string | null>(null);
+  const scannerRef = useRef<Html5Qrcode | null>(null);
+  const processingRef = useRef(false);
+
+  // Validation feedback
+  const [lastResult, setLastResult] = useState<CheckInResponse | null>(null);
+  const [validating, setValidating] = useState(false);
+
+  // Manual lookup state
+  const [searchQuery, setSearchQuery] = useState('');
+  const [searchResults, setSearchResults] = useState<RegistrationWithAttendee[]>([]);
+  const [searching, setSearching] = useState(false);
+
+  useEffect(() => {
+    const onOnline = () => setIsOnline(true);
+    const onOffline = () => setIsOnline(false);
+    window.addEventListener('online', onOnline);
+    window.addEventListener('offline', onOffline);
+    return () => {
+      window.removeEventListener('online', onOnline);
+      window.removeEventListener('offline', onOffline);
+    };
+  }, []);
+
+  useEffect(() => {
+    if (!supabase || !activeOrg) return;
+    supabase
+      .from('events')
+      .select('*')
+      .eq('organization_id', activeOrg.id)
+      .in('status', ['published', 'active'])
+      .order('starts_at', { ascending: false })
+      .then(({ data }) => {
+        const list = (data as EventRecord[]) || [];
+        setEvents(list);
+        if (list.length > 0 && !selectedEventId) {
+          setSelectedEventId(list[0].id);
+        }
+      });
+  }, [activeOrg?.id]);
+
+  const stopCamera = async () => {
+    if (scannerRef.current) {
+      try {
+        if (scannerRef.current.isScanning) {
+          await scannerRef.current.stop();
+        }
+        scannerRef.current.clear();
+      } catch {
+        // Ignore cleanup error
+      }
+      scannerRef.current = null;
+    }
+    setScanning(false);
+  };
+
+  useEffect(() => {
+    return () => {
+      stopCamera();
+    };
+  }, []);
+
+  const validateToken = async (rawToken: string) => {
+    if (!supabase || !selectedEventId || processingRef.current) return;
+    if (!navigator.onLine) {
+      setLastResult({
+        status: 'red',
+        code: 'OFFLINE',
+        message: 'Sin conexión a internet. Se requiere conexión con el servidor para validar ingresos.',
+      });
+      return;
+    }
+
+    processingRef.current = true;
+    setValidating(true);
+
+    try {
+      const { data, error } = await supabase.rpc('validate_and_checkin_qr', {
+        p_event_id: selectedEventId,
+        p_raw_token: rawToken,
+        p_device_info: navigator.userAgent.slice(0, 120),
+      });
+
+      if (error) {
+        setLastResult({
+          status: 'red',
+          code: 'SERVER_ERROR',
+          message: error.message,
+        });
+      } else {
+        setLastResult(data as CheckInResponse);
+      }
+    } finally {
+      setValidating(false);
+      // Cooldown to avoid duplicate rapid-fire scans of the same frame
+      setTimeout(() => {
+        processingRef.current = false;
+      }, 2200);
+    }
+  };
+
+  const startCamera = async (mode: 'environment' | 'user' = facingMode) => {
+    setCameraError(null);
+    await stopCamera();
+
+    try {
+      const qr = new Html5Qrcode('qr-reader-container');
+      scannerRef.current = qr;
+      await qr.start(
+        { facingMode: mode },
+        { fps: 10, qrbox: { width: 240, height: 240 } },
+        (decodedText) => {
+          validateToken(decodedText);
+        },
+        () => {
+          // Ignore per-frame decode misses
+        }
+      );
+      setScanning(true);
+    } catch (err) {
+      setCameraError(
+        'No se pudo acceder a la cámara. Verifica los permisos del navegador o usa la búsqueda manual.'
+      );
+      setScanning(false);
+      console.error(err);
+    }
+  };
+
+  const toggleCameraFacing = async () => {
+    const next = facingMode === 'environment' ? 'user' : 'environment';
+    setFacingMode(next);
+    if (scanning) {
+      await startCamera(next);
+    }
+  };
+
+  const handleManualSearch = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!supabase || !selectedEventId || !searchQuery.trim()) return;
+    setSearching(true);
+    const term = searchQuery.trim().toLowerCase();
+
+    const { data } = await supabase
+      .from('registrations')
+      .select('*, attendees(*)')
+      .eq('event_id', selectedEventId)
+      .neq('status', 'cancelled')
+      .limit(50);
+
+    const rows = ((data as unknown as RegistrationWithAttendee[]) || []).filter((r) => {
+      const full = `${r.attendees.first_name} ${r.attendees.last_name}`.toLowerCase();
+      return (
+        full.includes(term) ||
+        r.attendees.document_number.toLowerCase().includes(term) ||
+        r.registration_code.toLowerCase().includes(term)
+      );
+    });
+
+    setSearchResults(rows);
+    setSearching(false);
+  };
+
+  const handleManualCheckIn = async (registrationId: string) => {
+    if (!supabase || !selectedEventId) return;
+    if (!navigator.onLine) {
+      setLastResult({
+        status: 'red',
+        code: 'OFFLINE',
+        message: 'Sin conexión a internet. No es posible validar ingresos sin servidor.',
+      });
+      return;
+    }
+
+    setValidating(true);
+    const { data, error } = await supabase.rpc('manual_checkin_registration', {
+      p_event_id: selectedEventId,
+      p_registration_id: registrationId,
+      p_device_info: navigator.userAgent.slice(0, 120),
+    });
+    setValidating(false);
+
+    if (error) {
+      setLastResult({ status: 'red', code: 'SERVER_ERROR', message: error.message });
+    } else {
+      setLastResult(data as CheckInResponse);
+      // Refresh search list
+      setSearchResults((prev) =>
+        prev.map((item) =>
+          item.id === registrationId ? { ...item, checked_in_at: new Date().toISOString() } : item
+        )
+      );
+    }
+  };
+
+  return (
+    <div className="space-y-6 max-w-4xl mx-auto">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div>
+          <h1 className="text-2xl font-bold text-slate-900">Control de Acceso QR</h1>
+          <p className="text-sm text-slate-500 mt-1">
+            Validación atómica en tiempo real contra el servidor.
+          </p>
+        </div>
+
+        <div className="w-full sm:w-72">
+          <Select
+            value={selectedEventId}
+            onChange={(e) => {
+              setSelectedEventId(e.target.value);
+              setLastResult(null);
+              setSearchResults([]);
+            }}
+          >
+            {events.length === 0 ? (
+              <option value="">Sin eventos publicados/activos</option>
+            ) : (
+              events.map((ev) => (
+                <option key={ev.id} value={ev.id}>
+                  {ev.name}
+                </option>
+              ))
+            )}
+          </Select>
+        </div>
+      </div>
+
+      {!isOnline && (
+        <div className="p-4 rounded-2xl bg-rose-600 text-white flex items-center gap-3 shadow-sm">
+          <WifiOff className="h-5 w-5 shrink-0" />
+          <div className="text-sm">
+            <strong className="block">Sin conexión al servidor</strong>
+            <span>
+              La validación de accesos está bloqueada hasta restablecer la conexión a internet.
+            </span>
+          </div>
+        </div>
+      )}
+
+      {/* Validation Status Banner */}
+      <AnimatePresence mode="wait">
+        {lastResult && (
+          <motion.div
+            key={`${lastResult.code}-${lastResult.checked_in_at || lastResult.first_checkin_at || Date.now()}`}
+            initial={{ opacity: 0, scale: 0.96, y: -8 }}
+            animate={{ opacity: 1, scale: 1, y: 0 }}
+            exit={{ opacity: 0 }}
+            className={`p-5 rounded-2xl border-2 shadow-sm flex items-start gap-4 ${
+              lastResult.status === 'green'
+                ? 'bg-emerald-50 border-emerald-500 text-emerald-950'
+                : lastResult.status === 'yellow'
+                ? 'bg-amber-50 border-amber-500 text-amber-950'
+                : 'bg-rose-50 border-rose-500 text-rose-950'
+            }`}
+          >
+            {lastResult.status === 'green' ? (
+              <CheckCircle2 className="h-8 w-8 text-emerald-600 shrink-0 mt-0.5" />
+            ) : lastResult.status === 'yellow' ? (
+              <AlertTriangle className="h-8 w-8 text-amber-600 shrink-0 mt-0.5" />
+            ) : (
+              <XCircle className="h-8 w-8 text-rose-600 shrink-0 mt-0.5" />
+            )}
+            <div className="space-y-1 flex-1">
+              <h2 className="text-lg font-bold tracking-tight">{lastResult.message}</h2>
+              {lastResult.attendee && (
+                <div className="text-sm space-y-0.5">
+                  <p className="font-semibold">{lastResult.attendee.full_name}</p>
+                  <p className="opacity-80">
+                    Doc: {lastResult.attendee.document_number}
+                    {lastResult.attendee.company ? ` · ${lastResult.attendee.company}` : ''}
+                  </p>
+                </div>
+              )}
+              {lastResult.first_checkin_at && (
+                <p className="text-xs font-semibold pt-1">
+                  Primer ingreso registrado: {formatDateTime(lastResult.first_checkin_at)}
+                </p>
+              )}
+            </div>
+          </motion.div>
+        )}
+      </AnimatePresence>
+
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+        {/* Camera Scanner */}
+        <Card>
+          <CardHeader>
+            <CardTitle className="flex items-center gap-2">
+              <Camera className="h-5 w-5 text-blue-600" />
+              Escáner de Cámara
+            </CardTitle>
+            <CardDescription>
+              Apunta la cámara al código QR de la acreditación digital.
+            </CardDescription>
+          </CardHeader>
+          <CardContent className="space-y-4">
+            <div
+              id="qr-reader-container"
+              className="w-full min-h-[260px] bg-slate-900 rounded-2xl overflow-hidden flex items-center justify-center text-slate-400 text-xs"
+            >
+              {!scanning && 'Cámara en espera'}
+            </div>
+
+            {cameraError && (
+              <div className="p-3 rounded-xl bg-amber-50 border border-amber-200 text-amber-800 text-xs">
+                {cameraError}
+              </div>
+            )}
+
+            <div className="flex flex-wrap gap-2">
+              {!scanning ? (
+                <Button
+                  type="button"
+                  onClick={() => startCamera()}
+                  disabled={!selectedEventId || !isOnline}
+                  className="flex-1"
+                >
+                  <Camera className="h-4 w-4" />
+                  Iniciar Escáner
+                </Button>
+              ) : (
+                <Button type="button" variant="danger" onClick={stopCamera} className="flex-1">
+                  <CameraOff className="h-4 w-4" />
+                  Detener
+                </Button>
+              )}
+              <Button
+                type="button"
+                variant="outline"
+                onClick={toggleCameraFacing}
+                title="Cambiar cámara frontal/trasera"
+              >
+                <RefreshCw className="h-4 w-4" />
+                {facingMode === 'environment' ? 'Trasera' : 'Frontal'}
+              </Button>
+            </div>
+          </CardContent>
+        </Card>
+
+        {/* Manual Lookup */}
+        <Card>
+          <CardHeader>
+            <CardTitle className="flex items-center gap-2">
+              <Search className="h-5 w-5 text-blue-600" />
+              Búsqueda Manual
+            </CardTitle>
+            <CardDescription>
+              Busca por número de documento, nombre o código de inscripción.
+            </CardDescription>
+          </CardHeader>
+          <CardContent className="space-y-4">
+            <form onSubmit={handleManualSearch} className="flex gap-2">
+              <Input
+                placeholder="Documento, nombre o REG-..."
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+              />
+              <Button type="submit" loading={searching} disabled={!selectedEventId}>
+                Buscar
+              </Button>
+            </form>
+
+            <div className="divide-y divide-slate-100 max-h-[280px] overflow-y-auto">
+              {searchResults.map((r) => (
+                <div key={r.id} className="py-3 flex items-center justify-between gap-3">
+                  <div className="min-w-0">
+                    <p className="text-sm font-semibold text-slate-900 truncate">
+                      {r.attendees.first_name} {r.attendees.last_name}
+                    </p>
+                    <p className="text-xs text-slate-500">
+                      {r.attendees.document_type} {r.attendees.document_number} · {r.registration_code}
+                    </p>
+                  </div>
+                  {r.checked_in_at ? (
+                    <span className="text-xs font-medium text-emerald-700 bg-emerald-50 px-2.5 py-1 rounded-full shrink-0">
+                      Ingresó
+                    </span>
+                  ) : (
+                    <Button
+                      size="sm"
+                      variant="secondary"
+                      loading={validating}
+                      disabled={!isOnline}
+                      onClick={() => handleManualCheckIn(r.id)}
+                    >
+                      <UserCheck className="h-3.5 w-3.5" />
+                      Registrar
+                    </Button>
+                  )}
+                </div>
+              ))}
+              {searchResults.length === 0 && searchQuery && !searching && (
+                <p className="text-xs text-slate-500 text-center py-6">
+                  No se encontraron asistentes con ese criterio.
+                </p>
+              )}
+            </div>
+          </CardContent>
+        </Card>
+      </div>
+    </div>
+  );
+}
