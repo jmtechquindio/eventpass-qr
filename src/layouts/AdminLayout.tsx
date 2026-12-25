@@ -13,6 +13,7 @@ import {
 import { useAuth } from '@/hooks/useAuth';
 import { ROLE_LABELS } from '@/utils/format';
 import { KirmaLogo } from '@/components/KirmaLogo';
+import { OrganizerGuideWidget } from '@/components/OrganizerGuideWidget';
 
 export function AdminLayout() {
   const { profile, memberships, activeOrg, activeRole, setActiveOrgId, signOut } = useAuth();
@@ -179,10 +180,11 @@ export function AdminLayout() {
           </div>
         )}
 
-        <main className="flex-1 p-4 sm:p-6 lg:p-8 max-w-7xl w-full mx-auto">
+        <main className="flex-1 p-4 sm:p-6 lg:p-8 max-w-7xl w-full mx-auto pb-20">
           <Outlet />
         </main>
       </div>
+      {activeRole !== 'access_staff' && <OrganizerGuideWidget />}
     </div>
   );
 }
