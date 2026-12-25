@@ -151,7 +151,7 @@ export function PublicEventPage() {
 
     // Send confirmation email in background (non-blocking)
     supabase.functions
-      .invoke('send-accreditation-email', {
+      ?.invoke('send-accreditation-email', {
         body: {
           event_id: event.id,
           registration_id: regResult.registration_id,
