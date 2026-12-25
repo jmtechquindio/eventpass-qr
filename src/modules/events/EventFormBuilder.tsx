@@ -158,6 +158,31 @@ export function EventFormBuilder({ event, onEventUpdated }: Props) {
             />
             Exigir autorización de datos (Ley 1581 de 2012)
           </label>
+
+          <Input
+            label="URL Política de Tratamiento de Datos (opcional)"
+            placeholder="https://tuorganizacion.com/privacidad"
+            defaultValue={event.privacy_policy_url || ''}
+            onBlur={(e) => {
+              const val = e.target.value.trim() || null;
+              if (val !== event.privacy_policy_url) updateRule({ privacy_policy_url: val });
+            }}
+          />
+
+          <div className="md:col-span-2">
+            <label className="block text-sm font-medium text-slate-700 mb-1.5">
+              Aviso de Privacidad (visible en el formulario público)
+            </label>
+            <textarea
+              rows={2}
+              defaultValue={event.privacy_notice_text || ''}
+              onBlur={(e) => {
+                const val = e.target.value.trim() || null;
+                if (val !== event.privacy_notice_text) updateRule({ privacy_notice_text: val });
+              }}
+              className="w-full p-3 text-sm bg-white border border-slate-300 rounded-xl text-slate-900 focus:outline-none focus:ring-2 focus:ring-blue-500/30"
+            />
+          </div>
         </CardContent>
       </Card>
 

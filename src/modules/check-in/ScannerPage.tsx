@@ -176,7 +176,8 @@ export function ScannerPage() {
       .select('*, attendees(*)')
       .eq('event_id', selectedEventId)
       .neq('status', 'cancelled')
-      .limit(50);
+      .order('created_at', { ascending: false })
+      .limit(1000);
 
     const rows = ((data as unknown as RegistrationWithAttendee[]) || []).filter((r) => {
       const full = `${r.attendees.first_name} ${r.attendees.last_name}`.toLowerCase();
@@ -213,13 +214,15 @@ export function ScannerPage() {
     if (error) {
       setLastResult({ status: 'red', code: 'SERVER_ERROR', message: error.message });
     } else {
-      setLastResult(data as CheckInResponse);
-      // Refresh search list
-      setSearchResults((prev) =>
-        prev.map((item) =>
-          item.id === registrationId ? { ...item, checked_in_at: new Date().toISOString() } : item
-        )
-      );
+      const res = data as CheckInResponse;
+      setLastResult(res);
+      if (res.status === 'green') {
+        setSearchResults((prev) =>
+          prev.map((item) =>
+            item.id === registrationId ? { ...item, checked_in_at: new Date().toISOString() } : item
+          )
+        );
+      }
     }
   };
 

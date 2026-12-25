@@ -45,6 +45,16 @@ export function EventAttendeesTab({ event, branding }: Props) {
 
   // Modals
   const [selectedReg, setSelectedReg] = useState<RegistrationWithAttendee | null>(null);
+  const [editingAttendee, setEditingAttendee] = useState(false);
+  const [editForm, setEditForm] = useState({
+    first_name: '',
+    last_name: '',
+    email: '',
+    phone: '',
+    company: '',
+    job_title: '',
+    city: '',
+  });
   const [qrPreview, setQrPreview] = useState<{ reg: RegistrationWithAttendee; token: string } | null>(null);
   const [addModalOpen, setAddModalOpen] = useState(false);
   const [importModalOpen, setImportModalOpen] = useState(false);
@@ -234,6 +244,48 @@ export function EventAttendeesTab({ event, branding }: Props) {
     setSelectedReg(null);
     await loadRegistrations();
     setFeedback({ type: 'ok', text: 'Datos personales anonimizados conforme a solicitud del titular (Ley 1581).' });
+  };
+
+  const openAttendeeModal = (reg: RegistrationWithAttendee) => {
+    setSelectedReg(reg);
+    setEditingAttendee(false);
+    setEditForm({
+      first_name: reg.attendees.first_name,
+      last_name: reg.attendees.last_name,
+      email: reg.attendees.email,
+      phone: reg.attendees.phone || '',
+      company: reg.attendees.company || '',
+      job_title: reg.attendees.job_title || '',
+      city: reg.attendees.city || '',
+    });
+  };
+
+  const handleSaveAttendeeEdit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!supabase || !selectedReg) return;
+    setSubmitting(true);
+    const { error } = await supabase
+      .from('attendees')
+      .update({
+        first_name: editForm.first_name.trim(),
+        last_name: editForm.last_name.trim(),
+        email: editForm.email.trim(),
+        phone: editForm.phone.trim() || null,
+        company: editForm.company.trim() || null,
+        job_title: editForm.job_title.trim() || null,
+        city: editForm.city.trim() || null,
+      })
+      .eq('id', selectedReg.attendee_id);
+
+    setSubmitting(false);
+    if (error) {
+      setFeedback({ type: 'err', text: error.message });
+      return;
+    }
+    setEditingAttendee(false);
+    setSelectedReg(null);
+    await loadRegistrations();
+    setFeedback({ type: 'ok', text: 'Datos del asistente actualizados correctamente.' });
   };
 
   const handleFileSelect = async (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -426,7 +478,7 @@ export function EventAttendeesTab({ event, branding }: Props) {
                       {reg.checked_in_at ? formatDateTime(reg.checked_in_at) : 'Pendiente'}
                     </td>
                     <td className="px-4 py-3 text-right">
-                      <Button size="sm" variant="ghost" onClick={() => setSelectedReg(reg)}>
+                      <Button size="sm" variant="ghost" onClick={() => openAttendeeModal(reg)}>
                         Gestionar
                       </Button>
                     </td>
@@ -457,12 +509,15 @@ export function EventAttendeesTab({ event, branding }: Props) {
       {/* Individual Attendee Modal */}
       <Modal
         open={Boolean(selectedReg)}
-        onClose={() => setSelectedReg(null)}
+        onClose={() => {
+          setSelectedReg(null);
+          setEditingAttendee(false);
+        }}
         title={selectedReg ? `${selectedReg.attendees.first_name} ${selectedReg.attendees.last_name}` : ''}
         description={selectedReg ? `Inscripción ${selectedReg.registration_code} · Origen: ${selectedReg.source}` : ''}
         maxWidth="max-w-lg"
       >
-        {selectedReg && (
+        {selectedReg && !editingAttendee && (
           <div className="space-y-4">
             <div className="grid grid-cols-2 gap-3 text-sm bg-slate-50 p-3.5 rounded-xl border border-slate-200">
               <div>
@@ -488,6 +543,9 @@ export function EventAttendeesTab({ event, branding }: Props) {
             </div>
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+              <Button variant="outline" onClick={() => setEditingAttendee(true)}>
+                Editar Datos
+              </Button>
               <Button variant="primary" onClick={() => handleRegenerateQr(selectedReg)}>
                 <RefreshCw className="h-4 w-4" />
                 Regenerar QR
@@ -508,6 +566,64 @@ export function EventAttendeesTab({ event, branding }: Props) {
               </Button>
             </div>
           </div>
+        )}
+
+        {selectedReg && editingAttendee && (
+          <form onSubmit={handleSaveAttendeeEdit} className="space-y-3">
+            <div className="grid grid-cols-2 gap-3">
+              <Input
+                label="Nombres"
+                required
+                value={editForm.first_name}
+                onChange={(e) => setEditForm({ ...editForm, first_name: e.target.value })}
+              />
+              <Input
+                label="Apellidos"
+                required
+                value={editForm.last_name}
+                onChange={(e) => setEditForm({ ...editForm, last_name: e.target.value })}
+              />
+            </div>
+            <Input
+              label="Correo electrónico"
+              type="email"
+              required
+              value={editForm.email}
+              onChange={(e) => setEditForm({ ...editForm, email: e.target.value })}
+            />
+            <div className="grid grid-cols-2 gap-3">
+              <Input
+                label="Teléfono"
+                value={editForm.phone}
+                onChange={(e) => setEditForm({ ...editForm, phone: e.target.value })}
+              />
+              <Input
+                label="Empresa"
+                value={editForm.company}
+                onChange={(e) => setEditForm({ ...editForm, company: e.target.value })}
+              />
+            </div>
+            <div className="grid grid-cols-2 gap-3">
+              <Input
+                label="Cargo"
+                value={editForm.job_title}
+                onChange={(e) => setEditForm({ ...editForm, job_title: e.target.value })}
+              />
+              <Input
+                label="Ciudad"
+                value={editForm.city}
+                onChange={(e) => setEditForm({ ...editForm, city: e.target.value })}
+              />
+            </div>
+            <div className="flex justify-end gap-2 pt-2">
+              <Button type="button" variant="ghost" onClick={() => setEditingAttendee(false)}>
+                Volver
+              </Button>
+              <Button type="submit" loading={submitting}>
+                Guardar Cambios
+              </Button>
+            </div>
+          </form>
         )}
       </Modal>
 
