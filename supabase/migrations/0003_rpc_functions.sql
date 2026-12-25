@@ -712,3 +712,116 @@ $$;
 
 GRANT EXECUTE ON FUNCTION public.add_organization_member_by_email(uuid, text, text) TO authenticated;
 NOTIFY pgrst, 'reload schema';
+
+-- 10. List Published/Active Events for Public Home Page (anon + authenticated)
+CREATE OR REPLACE FUNCTION public.get_public_events()
+RETURNS jsonb
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = public, extensions
+AS $$
+DECLARE
+  v_list jsonb;
+BEGIN
+  SELECT COALESCE(jsonb_agg(item ORDER BY item.starts_at ASC), '[]'::jsonb)
+  INTO v_list
+  FROM (
+    SELECT
+      e.id,
+      e.name,
+      e.slug,
+      e.description,
+      e.starts_at,
+      e.ends_at,
+      e.schedule_text,
+      e.location,
+      e.max_capacity,
+      GREATEST(
+        e.max_capacity - (
+          SELECT count(*)::integer
+          FROM public.registrations r
+          WHERE r.event_id = e.id AND r.status <> 'cancelled'
+        ),
+        0
+      ) AS remaining_capacity,
+      e.public_registration_enabled,
+      b.organizer_display_name,
+      b.logo_url,
+      b.cover_image_url,
+      b.primary_color,
+      b.secondary_color
+    FROM public.events e
+    LEFT JOIN public.event_branding b ON b.event_id = e.id
+    WHERE e.status IN ('published', 'active')
+      AND e.public_registration_enabled = true
+  ) item;
+
+  RETURN v_list;
+END;
+$$;
+
+-- 11. Public Lookup for Confirmed Attendee Diploma / Carnet (requires registration_code + document_number)
+CREATE OR REPLACE FUNCTION public.get_confirmed_attendee_pass(
+  p_registration_code text,
+  p_document_number text
+)
+RETURNS jsonb
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = public, extensions
+AS $$
+DECLARE
+  v_reg public.registrations;
+  v_att public.attendees;
+  v_event public.events;
+  v_branding public.event_branding;
+BEGIN
+  SELECT r.* INTO v_reg
+  FROM public.registrations r
+  JOIN public.attendees a ON a.id = r.attendee_id
+  WHERE upper(trim(r.registration_code)) = upper(trim(p_registration_code))
+    AND trim(a.document_number) = trim(p_document_number)
+    AND r.status <> 'cancelled'
+  LIMIT 1;
+
+  IF v_reg.id IS NULL THEN
+    RETURN jsonb_build_object('found', false, 'message', 'No se encontró una inscripción válida con ese código y documento.');
+  END IF;
+
+  SELECT * INTO v_att FROM public.attendees WHERE id = v_reg.attendee_id;
+  SELECT * INTO v_event FROM public.events WHERE id = v_reg.event_id;
+  SELECT * INTO v_branding FROM public.event_branding WHERE event_id = v_reg.event_id;
+
+  RETURN jsonb_build_object(
+    'found', true,
+    'checked_in', v_reg.checked_in_at IS NOT NULL,
+    'checked_in_at', v_reg.checked_in_at,
+    'registration_code', v_reg.registration_code,
+    'attendee', jsonb_build_object(
+      'first_name', v_att.first_name,
+      'last_name', v_att.last_name,
+      'document_type', v_att.document_type,
+      'document_number', v_att.document_number,
+      'company', v_att.company,
+      'job_title', v_att.job_title
+    ),
+    'event', jsonb_build_object(
+      'name', v_event.name,
+      'starts_at', v_event.starts_at,
+      'location', v_event.location,
+      'certificate_enabled', v_event.certificate_enabled,
+      'certificate_signer_name', v_event.certificate_signer_name,
+      'certificate_signer_title', v_event.certificate_signer_title
+    ),
+    'branding', jsonb_build_object(
+      'organizer_display_name', v_branding.organizer_display_name,
+      'primary_color', COALESCE(v_branding.primary_color, '#0B2D5B'),
+      'secondary_color', COALESCE(v_branding.secondary_color, '#0077C8')
+    )
+  );
+END;
+$$;
+
+GRANT EXECUTE ON FUNCTION public.get_public_events() TO anon, authenticated;
+GRANT EXECUTE ON FUNCTION public.get_confirmed_attendee_pass(text, text) TO anon, authenticated;
+NOTIFY pgrst, 'reload schema';

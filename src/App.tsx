@@ -5,6 +5,9 @@ import { isSupabaseConfigured } from '@/services/supabase';
 import { SupabaseConfigBanner } from '@/components/SupabaseConfigBanner';
 import { AdminLayout } from '@/layouts/AdminLayout';
 
+const PublicHomePage = lazy(() =>
+  import('@/pages/PublicHomePage').then((m) => ({ default: m.PublicHomePage }))
+);
 const LoginPage = lazy(() =>
   import('@/pages/LoginPage').then((m) => ({ default: m.LoginPage }))
 );
@@ -96,8 +99,8 @@ export function App() {
           <Route path="ayuda" element={<HelpPage />} />
         </Route>
 
-        <Route path="/" element={<Navigate to="/admin/eventos" replace />} />
-        <Route path="*" element={<Navigate to="/admin/eventos" replace />} />
+        <Route path="/" element={<PublicHomePage />} />
+        <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>
     </Suspense>
   );
