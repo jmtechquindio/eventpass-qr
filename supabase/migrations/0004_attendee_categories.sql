@@ -195,10 +195,10 @@ BEGIN
   v_token_hash := encode(digest(v_raw_token, 'sha256'), 'hex');
 
   INSERT INTO public.qr_credentials (
-    organization_id, event_id, registration_id, token_hash, status
+    organization_id, event_id, registration_id, token_hash, token_hint, status
   )
   VALUES (
-    v_event.organization_id, p_event_id, v_registration.id, v_token_hash, 'active'
+    v_event.organization_id, p_event_id, v_registration.id, v_token_hash, right(v_raw_token, 6), 'active'
   );
 
   RETURN jsonb_build_object(
