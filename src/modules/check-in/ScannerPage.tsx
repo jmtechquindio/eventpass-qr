@@ -169,26 +169,38 @@ export function ScannerPage() {
     e.preventDefault();
     if (!supabase || !selectedEventId || !searchQuery.trim()) return;
     setSearching(true);
-    const term = searchQuery.trim().toLowerCase();
+    const term = searchQuery.trim().replace(/[,%()]/g, '');
 
-    const { data } = await supabase
-      .from('registrations')
-      .select('*, attendees(*)')
-      .eq('event_id', selectedEventId)
-      .neq('status', 'cancelled')
-      .order('created_at', { ascending: false })
-      .limit(1000);
+    // Run parallel server-side searches across attendee fields and registration_code
+    const [byAttendee, byCode] = await Promise.all([
+      supabase
+        .from('registrations')
+        .select('*, attendees!inner(*)')
+        .eq('event_id', selectedEventId)
+        .neq('status', 'cancelled')
+        .or(
+          `first_name.ilike.%${term}%,last_name.ilike.%${term}%,document_number.ilike.%${term}%,email.ilike.%${term}%`,
+          { referencedTable: 'attendees' }
+        )
+        .limit(30),
+      supabase
+        .from('registrations')
+        .select('*, attendees(*)')
+        .eq('event_id', selectedEventId)
+        .neq('status', 'cancelled')
+        .ilike('registration_code', `%${term}%`)
+        .limit(20),
+    ]);
 
-    const rows = ((data as unknown as RegistrationWithAttendee[]) || []).filter((r) => {
-      const full = `${r.attendees.first_name} ${r.attendees.last_name}`.toLowerCase();
-      return (
-        full.includes(term) ||
-        r.attendees.document_number.toLowerCase().includes(term) ||
-        r.registration_code.toLowerCase().includes(term)
-      );
-    });
+    const merged = new Map<string, RegistrationWithAttendee>();
+    for (const row of (byAttendee.data as unknown as RegistrationWithAttendee[]) || []) {
+      merged.set(row.id, row);
+    }
+    for (const row of (byCode.data as unknown as RegistrationWithAttendee[]) || []) {
+      merged.set(row.id, row);
+    }
 
-    setSearchResults(rows);
+    setSearchResults(Array.from(merged.values()));
     setSearching(false);
   };
 

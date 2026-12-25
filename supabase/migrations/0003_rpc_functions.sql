@@ -653,3 +653,62 @@ GRANT EXECUTE ON FUNCTION public.regenerate_qr_credential(uuid) TO authenticated
 GRANT EXECUTE ON FUNCTION public.get_event_dashboard_stats(uuid) TO authenticated;
 
 NOTIFY pgrst, 'reload schema';
+
+-- 9. Add or Update Organization Member by Email (org_admin only)
+CREATE OR REPLACE FUNCTION public.add_organization_member_by_email(
+  p_organization_id uuid,
+  p_email text,
+  p_role text
+)
+RETURNS jsonb
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = public, extensions
+AS $$
+DECLARE
+  v_uid uuid := auth.uid();
+  v_target_user public.profiles;
+BEGIN
+  IF v_uid IS NULL OR NOT public.has_org_role(v_uid, p_organization_id, ARRAY['org_admin']) THEN
+    RAISE EXCEPTION 'Solo el administrador de la organización puede agregar miembros';
+  END IF;
+
+  IF p_role NOT IN ('org_admin', 'event_coordinator', 'access_staff') THEN
+    RAISE EXCEPTION 'Rol inválido';
+  END IF;
+
+  SELECT * INTO v_target_user
+  FROM public.profiles
+  WHERE lower(email) = lower(trim(p_email))
+  LIMIT 1;
+
+  IF v_target_user.id IS NULL THEN
+    RAISE EXCEPTION 'No existe una cuenta registrada con el correo %. Pide al usuario que cree su cuenta primero.', trim(p_email);
+  END IF;
+
+  INSERT INTO public.organization_members (organization_id, user_id, role)
+  VALUES (p_organization_id, v_target_user.id, p_role)
+  ON CONFLICT (organization_id, user_id)
+  DO UPDATE SET role = EXCLUDED.role;
+
+  INSERT INTO public.audit_logs (organization_id, actor_id, action, entity_type, entity_id, metadata)
+  VALUES (
+    p_organization_id,
+    v_uid,
+    'member_assigned',
+    'organization_members',
+    v_target_user.id,
+    jsonb_build_object('email', v_target_user.email, 'role', p_role)
+  );
+
+  RETURN jsonb_build_object(
+    'user_id', v_target_user.id,
+    'email', v_target_user.email,
+    'full_name', v_target_user.full_name,
+    'role', p_role
+  );
+END;
+$$;
+
+GRANT EXECUTE ON FUNCTION public.add_organization_member_by_email(uuid, text, text) TO authenticated;
+NOTIFY pgrst, 'reload schema';

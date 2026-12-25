@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { Suspense, lazy, useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import {
   ArrowLeft,
@@ -14,13 +14,24 @@ import {
 import { supabase } from '@/services/supabase';
 import type { EventBranding, EventRecord, EventStatus } from '@/types/domain';
 import { EVENT_STATUS_LABELS } from '@/utils/format';
-import { EventDashboardTab } from '@/modules/reports/EventDashboardTab';
-import { EventAttendeesTab } from '@/modules/attendees/EventAttendeesTab';
-import { EventBrandingEditor } from '@/modules/branding/EventBrandingEditor';
-import { EventFormBuilder } from '@/modules/events/EventFormBuilder';
-import { EventCertificatesTab } from '@/modules/certificates/EventCertificatesTab';
 import { Badge } from '@/components/ui/Badge';
 import { Button } from '@/components/ui/Button';
+
+const EventDashboardTab = lazy(() =>
+  import('@/modules/reports/EventDashboardTab').then((m) => ({ default: m.EventDashboardTab }))
+);
+const EventAttendeesTab = lazy(() =>
+  import('@/modules/attendees/EventAttendeesTab').then((m) => ({ default: m.EventAttendeesTab }))
+);
+const EventBrandingEditor = lazy(() =>
+  import('@/modules/branding/EventBrandingEditor').then((m) => ({ default: m.EventBrandingEditor }))
+);
+const EventFormBuilder = lazy(() =>
+  import('@/modules/events/EventFormBuilder').then((m) => ({ default: m.EventFormBuilder }))
+);
+const EventCertificatesTab = lazy(() =>
+  import('@/modules/certificates/EventCertificatesTab').then((m) => ({ default: m.EventCertificatesTab }))
+);
 
 type TabKey = 'dashboard' | 'attendees' | 'branding' | 'form' | 'certificates';
 
@@ -168,7 +179,7 @@ export function EventDetailPage() {
       </div>
 
       {/* Tab Content */}
-      <div>
+      <Suspense fallback={<div className="h-64 bg-white rounded-2xl border border-slate-200 animate-pulse" />}>
         {tab === 'dashboard' && <EventDashboardTab event={event} />}
         {tab === 'attendees' && <EventAttendeesTab event={event} branding={branding} />}
         {tab === 'branding' && <EventBrandingEditor event={event} />}
@@ -176,7 +187,7 @@ export function EventDetailPage() {
         {tab === 'certificates' && (
           <EventCertificatesTab event={event} branding={branding} onEventUpdated={loadEvent} />
         )}
-      </div>
+      </Suspense>
     </div>
   );
 }

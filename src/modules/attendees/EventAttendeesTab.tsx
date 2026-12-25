@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useState } from 'react';
 import {
   Download,
   FileSpreadsheet,
@@ -37,8 +37,10 @@ const PAGE_SIZE = 15;
 
 export function EventAttendeesTab({ event, branding }: Props) {
   const [registrations, setRegistrations] = useState<RegistrationWithAttendee[]>([]);
+  const [totalCount, setTotalCount] = useState(0);
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState('');
+  const [debouncedSearch, setDebouncedSearch] = useState('');
   const [statusFilter, setStatusFilter] = useState<'all' | 'checked_in' | 'pending' | 'cancelled'>('all');
   const [page, setPage] = useState(1);
   const [feedback, setFeedback] = useState<{ type: 'ok' | 'err'; text: string } | null>(null);
@@ -73,47 +75,78 @@ export function EventAttendeesTab({ event, branding }: Props) {
   const [importRows, setImportRows] = useState<ParsedImportRow[]>([]);
   const [importing, setImporting] = useState(false);
 
+  useEffect(() => {
+    const timer = setTimeout(() => setDebouncedSearch(search.trim()), 250);
+    return () => clearTimeout(timer);
+  }, [search]);
+
+  const buildFilteredQuery = (selectCols: string, withCount: boolean) => {
+    const cleanTerm = debouncedSearch.replace(/[,%()]/g, '');
+    const selectStr = cleanTerm ? '*, attendees!inner(*)' : selectCols;
+    let query = supabase!
+      .from('registrations')
+      .select(selectStr, withCount ? { count: 'exact' } : undefined)
+      .eq('event_id', event.id);
+
+    if (statusFilter === 'checked_in') {
+      query = query.neq('status', 'cancelled').not('checked_in_at', 'is', null);
+    } else if (statusFilter === 'pending') {
+      query = query.neq('status', 'cancelled').is('checked_in_at', null);
+    } else if (statusFilter === 'cancelled') {
+      query = query.eq('status', 'cancelled');
+    }
+
+    if (cleanTerm) {
+      query = query.or(
+        `first_name.ilike.%${cleanTerm}%,last_name.ilike.%${cleanTerm}%,document_number.ilike.%${cleanTerm}%,email.ilike.%${cleanTerm}%,company.ilike.%${cleanTerm}%`,
+        { referencedTable: 'attendees' }
+      );
+    }
+
+    return query.order('created_at', { ascending: false });
+  };
+
   const loadRegistrations = async () => {
     if (!supabase) return;
     setLoading(true);
-    const { data, error } = await supabase
-      .from('registrations')
-      .select('*, attendees(*)')
-      .eq('event_id', event.id)
-      .order('created_at', { ascending: false });
+    const from = (page - 1) * PAGE_SIZE;
+    const to = from + PAGE_SIZE - 1;
+
+    const { data, count, error } = await buildFilteredQuery('*, attendees(*)', true).range(from, to);
 
     if (error) {
       setFeedback({ type: 'err', text: error.message });
     } else {
       setRegistrations((data as unknown as RegistrationWithAttendee[]) || []);
+      setTotalCount(count ?? 0);
     }
     setLoading(false);
   };
 
   useEffect(() => {
     loadRegistrations();
-  }, [event.id]);
+  }, [event.id, page, statusFilter, debouncedSearch]);
 
-  const filtered = useMemo(() => {
-    const q = search.trim().toLowerCase();
-    return registrations.filter((r) => {
-      if (statusFilter === 'checked_in' && (r.status === 'cancelled' || !r.checked_in_at)) return false;
-      if (statusFilter === 'pending' && (r.status === 'cancelled' || r.checked_in_at !== null)) return false;
-      if (statusFilter === 'cancelled' && r.status !== 'cancelled') return false;
-      if (!q) return true;
-      const full = `${r.attendees.first_name} ${r.attendees.last_name}`.toLowerCase();
-      return (
-        full.includes(q) ||
-        r.attendees.document_number.toLowerCase().includes(q) ||
-        r.attendees.email.toLowerCase().includes(q) ||
-        (r.attendees.company || '').toLowerCase().includes(q) ||
-        r.registration_code.toLowerCase().includes(q)
+  const fetchAllForExport = async (): Promise<RegistrationWithAttendee[]> => {
+    if (!supabase) return [];
+    const all: RegistrationWithAttendee[] = [];
+    const chunkSize = 1000;
+    let offset = 0;
+    while (true) {
+      const { data, error } = await buildFilteredQuery('*, attendees(*)', false).range(
+        offset,
+        offset + chunkSize - 1
       );
-    });
-  }, [registrations, search, statusFilter]);
+      if (error || !data || data.length === 0) break;
+      all.push(...(data as unknown as RegistrationWithAttendee[]));
+      if (data.length < chunkSize) break;
+      offset += chunkSize;
+    }
+    return all;
+  };
 
-  const totalPages = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE));
-  const paginated = filtered.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE);
+  const totalPages = Math.max(1, Math.ceil(totalCount / PAGE_SIZE));
+  const paginated = registrations;
 
   const handleManualAdd = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -386,7 +419,7 @@ export function EventAttendeesTab({ event, branding }: Props) {
             }}
             className="h-10 px-3 text-sm bg-white border border-slate-200 rounded-xl"
           >
-            <option value="all">Todos ({registrations.length})</option>
+            <option value="all">Todos ({totalCount})</option>
             <option value="checked_in">Ingresaron</option>
             <option value="pending">Pendientes</option>
             <option value="cancelled">Cancelados</option>
@@ -394,11 +427,25 @@ export function EventAttendeesTab({ event, branding }: Props) {
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
-          <Button variant="outline" size="sm" onClick={() => exportRegistrationsToExcel(filtered, `${event.slug}-asistentes.xlsx`)}>
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={async () => {
+              const all = await fetchAllForExport();
+              await exportRegistrationsToExcel(all, `${event.slug}-asistentes.xlsx`);
+            }}
+          >
             <Download className="h-3.5 w-3.5" />
             XLSX
           </Button>
-          <Button variant="outline" size="sm" onClick={() => exportRegistrationsToCsv(filtered, `${event.slug}-asistentes.csv`)}>
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={async () => {
+              const all = await fetchAllForExport();
+              exportRegistrationsToCsv(all, `${event.slug}-asistentes.csv`);
+            }}
+          >
             <Download className="h-3.5 w-3.5" />
             CSV
           </Button>
@@ -492,7 +539,7 @@ export function EventAttendeesTab({ event, branding }: Props) {
         {totalPages > 1 && (
           <CardContent className="py-3 border-t border-slate-100 flex items-center justify-between text-xs text-slate-500">
             <span>
-              Página {page} de {totalPages} ({filtered.length} resultados)
+              Página {page} de {totalPages} ({totalCount} resultados)
             </span>
             <div className="flex gap-2">
               <Button size="sm" variant="outline" disabled={page <= 1} onClick={() => setPage((p) => p - 1)}>
