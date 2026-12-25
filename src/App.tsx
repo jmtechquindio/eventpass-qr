@@ -11,6 +11,7 @@ import { OrganizationsPage } from '@/modules/organizations/OrganizationsPage';
 import { TeamPage } from '@/modules/users/TeamPage';
 import { ScannerPage } from '@/modules/check-in/ScannerPage';
 import { PublicEventPage } from '@/modules/registrations/PublicEventPage';
+import { HelpPage } from '@/modules/help/HelpPage';
 
 function ProtectedRoute({ children }: { children: React.ReactNode }) {
   const { user, loading } = useAuth();
@@ -46,6 +47,7 @@ export function App() {
   return (
     <Routes>
       <Route path="/registro/:slug" element={<PublicEventPage />} />
+      <Route path="/ayuda" element={<HelpPage isPublic />} />
       <Route path="/login" element={<LoginPage />} />
 
       <Route
@@ -62,6 +64,7 @@ export function App() {
         <Route path="escaner" element={<ScannerPage />} />
         <Route path="equipo" element={<TeamPage />} />
         <Route path="organizaciones" element={<OrganizationsPage />} />
+        <Route path="ayuda" element={<HelpPage />} />
       </Route>
 
       <Route path="/" element={<Navigate to="/admin/eventos" replace />} />

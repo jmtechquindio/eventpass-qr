@@ -3,6 +3,7 @@ import { Link, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import {
   Building2,
   CalendarDays,
+  HelpCircle,
   LogOut,
   Menu,
   QrCode,
@@ -28,6 +29,7 @@ export function AdminLayout() {
           { to: '/admin/organizaciones', label: 'Organizaciones', icon: Building2 },
         ]
       : [{ to: '/admin/organizaciones', label: 'Organizaciones', icon: Building2 }]),
+    { to: '/admin/ayuda', label: 'Ayuda y Presentación', icon: HelpCircle },
   ];
 
   const handleSignOut = async () => {

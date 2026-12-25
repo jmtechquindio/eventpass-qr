@@ -1,10 +1,10 @@
 import { useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
 import { motion } from 'motion/react';
-import { QrCode, ShieldCheck, ArrowRight } from 'lucide-react';
+import { QrCode, ShieldCheck, ArrowRight, HelpCircle } from 'lucide-react';
 import { supabase } from '@/services/supabase';
 import { Button } from '@/components/ui/Button';
 import { Input } from '@/components/ui/Input';
@@ -199,6 +199,16 @@ export function LoginPage() {
                 </button>
               </>
             )}
+          </div>
+
+          <div className="mt-4 text-center">
+            <Link
+              to="/ayuda"
+              className="inline-flex items-center gap-1.5 text-xs font-medium text-slate-500 hover:text-slate-900"
+            >
+              <HelpCircle className="h-3.5 w-3.5" />
+              Ver presentación de la plataforma y centro de ayuda
+            </Link>
           </div>
         </motion.div>
       </div>
