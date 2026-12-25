@@ -6,13 +6,13 @@ import {
   HelpCircle,
   LogOut,
   Menu,
-  QrCode,
   ScanLine,
   Users,
   X,
 } from 'lucide-react';
 import { useAuth } from '@/hooks/useAuth';
 import { ROLE_LABELS } from '@/utils/format';
+import { KirmaLogo } from '@/components/KirmaLogo';
 
 export function AdminLayout() {
   const { profile, memberships, activeOrg, activeRole, setActiveOrgId, signOut } = useAuth();
@@ -41,16 +41,8 @@ export function AdminLayout() {
     <div className="min-h-screen bg-slate-50 flex">
       {/* Desktop Sidebar */}
       <aside className="hidden lg:flex lg:w-64 lg:flex-col bg-white border-r border-slate-200 fixed inset-y-0 z-30">
-        <div className="h-16 px-5 border-b border-slate-100 flex items-center gap-2.5">
-          <div className="h-9 w-9 rounded-xl bg-slate-900 text-white flex items-center justify-center">
-            <QrCode className="h-5 w-5 text-sky-400" />
-          </div>
-          <div>
-            <span className="font-semibold text-slate-900 text-sm block leading-none">
-              EventPass QR
-            </span>
-            <span className="text-[11px] text-slate-500">Plataforma SaaS</span>
-          </div>
+        <div className="h-16 px-4 border-b border-slate-100 flex items-center">
+          <KirmaLogo size="md" showTagline />
         </div>
 
         {/* Organization Switcher */}
@@ -93,8 +85,8 @@ export function AdminLayout() {
                 to={item.to}
                 className={`flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium transition-colors ${
                   active
-                    ? 'bg-slate-900 text-white'
-                    : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900'
+                    ? 'bg-[#0B2D5B] text-white shadow-xs'
+                    : 'text-slate-600 hover:bg-slate-100 hover:text-[#0B2D5B]'
                 }`}
               >
                 <Icon className="h-4 w-4 shrink-0" />
@@ -132,9 +124,9 @@ export function AdminLayout() {
       <div className="flex-1 lg:pl-64 flex flex-col min-w-0">
         <header className="lg:hidden h-14 bg-white border-b border-slate-200 px-4 flex items-center justify-between sticky top-0 z-20">
           <div className="flex items-center gap-2">
-            <QrCode className="h-5 w-5 text-slate-900" />
-            <span className="font-semibold text-sm text-slate-900">
-              {activeOrg?.name || 'EventPass QR'}
+            <KirmaLogo size="sm" showWordmark={false} />
+            <span className="font-semibold text-sm text-[#0B2D5B]">
+              {activeOrg?.name || 'KIRMA · EventPass QR'}
             </span>
           </div>
           <button

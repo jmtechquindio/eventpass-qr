@@ -1,10 +1,18 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none">
-  <rect width="64" height="64" rx="16" fill="#0F172A"/>
-  <rect x="14" y="14" width="14" height="14" rx="3" stroke="#38BDF8" stroke-width="3.5"/>
-  <rect x="36" y="14" width="14" height="14" rx="3" stroke="#38BDF8" stroke-width="3.5"/>
-  <rect x="14" y="36" width="14" height="14" rx="3" stroke="#38BDF8" stroke-width="3.5"/>
-  <rect x="36" y="36" width="6" height="6" rx="1.5" fill="#FFFFFF"/>
-  <rect x="44" y="44" width="6" height="6" rx="1.5" fill="#38BDF8"/>
-  <rect x="36" y="45" width="5" height="5" rx="1" fill="#FFFFFF"/>
-  <rect x="45" y="36" width="5" height="5" rx="1" fill="#FFFFFF"/>
+<svg viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <linearGradient id="kb" x1="8" y1="8" x2="28" y2="56" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#00A3E0"/>
+      <stop offset="100%" stop-color="#005EB8"/>
+    </linearGradient>
+    <linearGradient id="kg" x1="26" y1="12" x2="56" y2="54" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#84D018"/>
+      <stop offset="100%" stop-color="#1B8A2F"/>
+    </linearGradient>
+  </defs>
+  <rect width="64" height="64" rx="16" fill="#FFFFFF"/>
+  <rect x="13" y="11" width="12" height="42" rx="4.5" fill="url(#kb)"/>
+  <circle cx="18" cy="18" r="2" fill="#FFFFFF"/>
+  <path d="M18 18V32" stroke="#FFFFFF" stroke-width="1.7" stroke-linecap="round"/>
+  <path d="M25 32C31 19 42 12 52 13C46 22 39 29 27 34L25 32Z" fill="url(#kg)"/>
+  <path d="M26 33C38 35 48 43 53 52C42 52 31 45 25 36L26 33Z" fill="url(#kg)"/>
 </svg>

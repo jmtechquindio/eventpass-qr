@@ -4,10 +4,11 @@ import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
 import { motion } from 'motion/react';
-import { QrCode, ShieldCheck, ArrowRight, HelpCircle } from 'lucide-react';
+import { ShieldCheck, ArrowRight, HelpCircle } from 'lucide-react';
 import { supabase } from '@/services/supabase';
 import { Button } from '@/components/ui/Button';
 import { Input } from '@/components/ui/Input';
+import { KirmaLogo } from '@/components/KirmaLogo';
 
 const loginSchema = z.object({
   email: z.string().email('Ingresa un correo válido'),
@@ -74,34 +75,32 @@ export function LoginPage() {
   return (
     <div className="min-h-screen bg-slate-50 flex flex-col lg:flex-row">
       {/* Left branding panel */}
-      <div className="lg:w-1/2 bg-slate-900 text-white p-8 lg:p-16 flex flex-col justify-between">
-        <div className="flex items-center gap-3">
-          <div className="h-10 w-10 rounded-xl bg-blue-600 flex items-center justify-center">
-            <QrCode className="h-5 w-5 text-white" />
-          </div>
-          <span className="text-lg font-semibold tracking-tight">EventPass QR</span>
+      <div className="lg:w-1/2 bg-gradient-to-br from-[#071E3D] via-[#0B2D5B] to-[#005B96] text-white p-8 lg:p-16 flex flex-col justify-between relative overflow-hidden">
+        <div className="absolute -bottom-24 -right-24 h-72 w-72 rounded-full bg-[#5BB718]/15 blur-3xl pointer-events-none" />
+        <div className="relative z-10">
+          <KirmaLogo size="lg" darkBackground showTagline />
         </div>
 
         <motion.div
           initial={{ opacity: 0, y: 12 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.4 }}
-          className="my-12 lg:my-0 max-w-md space-y-5"
+          className="my-12 lg:my-0 max-w-md space-y-5 relative z-10"
         >
-          <span className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-slate-800 text-sky-300 text-xs font-medium border border-slate-700">
+          <span className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white/10 text-[#9BE552] text-xs font-medium border border-white/15">
             <ShieldCheck className="h-3.5 w-3.5" />
-            Plataforma Multi-Organización
+            INNOVACIÓN • CIRCULARIDAD • VIDA
           </span>
           <h1 className="text-3xl lg:text-4xl font-bold tracking-tight leading-tight">
             Inscripciones, acreditación digital y control de acceso en tiempo real.
           </h1>
-          <p className="text-slate-400 text-sm leading-relaxed">
+          <p className="text-slate-200 text-sm leading-relaxed">
             Gestiona múltiples eventos con identidad visual independiente, códigos QR criptográficos de un solo uso y analítica en vivo.
           </p>
         </motion.div>
 
-        <p className="text-xs text-slate-500">
-          Seguridad multi-tenant con Row Level Security y validación atómica en servidor.
+        <p className="text-xs text-slate-300/80 relative z-10">
+          KIRMA Tecnología Regenerativa · Seguridad multi-tenant con Row Level Security y validación atómica.
         </p>
       </div>
 

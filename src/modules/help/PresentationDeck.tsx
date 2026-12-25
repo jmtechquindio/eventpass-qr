@@ -30,15 +30,15 @@ const SLIDES: Slide[] = [
   {
     id: 'overview',
     tag: '01 · Visión General',
-    title: 'EventPass QR: Gestión Multievento y Control de Acceso',
+    title: 'KIRMA · EventPass QR: Gestión Multievento y Control de Acceso',
     subtitle:
-      'Plataforma SaaS multi-tenant diseñada para empresas, instituciones y organizadores que necesitan inscripciones confiables, branding propio y control de ingreso en tiempo real.',
+      'Plataforma SaaS multi-tenant de KIRMA Tecnología Regenerativa para empresas, instituciones y organizadores que necesitan inscripciones confiables, branding propio y control de ingreso en tiempo real.',
     highlights: [
       'Múltiples organizaciones aisladas en una misma plataforma.',
       'Cada evento cuenta con enlace público e identidad visual independiente.',
       'Validación QR atómica en servidor sin depender del estado local.',
     ],
-    accent: 'from-slate-900 to-blue-900',
+    accent: 'from-[#071E3D] via-[#0B2D5B] to-[#0077C8]',
     icon: QrCode,
   },
   {
@@ -80,7 +80,7 @@ const SLIDES: Slide[] = [
       'Si dos dispositivos escanean al mismo tiempo, solo el primero obtiene VERDE.',
       'Cumplimiento Ley 1581 de 2012: consentimiento expreso y anonimización.',
     ],
-    accent: 'from-emerald-900 to-slate-900',
+    accent: 'from-[#0B2D5B] to-[#1B8A2F]',
     icon: ShieldCheck,
   },
   {
