@@ -102,6 +102,7 @@ export async function exportRegistrationsToExcel(
 
   sheet.columns = [
     { header: 'Código', key: 'code', width: 18 },
+    { header: 'Categoría', key: 'category', width: 14 },
     { header: 'Nombres', key: 'first_name', width: 20 },
     { header: 'Apellidos', key: 'last_name', width: 20 },
     { header: 'Tipo Doc', key: 'doc_type', width: 12 },
@@ -120,6 +121,7 @@ export async function exportRegistrationsToExcel(
   for (const r of registrations) {
     sheet.addRow({
       code: r.registration_code,
+      category: r.category || 'General',
       first_name: r.attendees.first_name,
       last_name: r.attendees.last_name,
       doc_type: r.attendees.document_type,
@@ -152,6 +154,7 @@ export function exportRegistrationsToCsv(
 ): void {
   const headers = [
     'Codigo',
+    'Categoria',
     'Nombres',
     'Apellidos',
     'TipoDoc',
@@ -168,6 +171,7 @@ export function exportRegistrationsToCsv(
   for (const r of registrations) {
     const row = [
       r.registration_code,
+      r.category || 'General',
       r.attendees.first_name,
       r.attendees.last_name,
       r.attendees.document_type,

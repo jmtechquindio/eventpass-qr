@@ -15,7 +15,7 @@ import {
 import { useAuth } from '@/hooks/useAuth';
 import { supabase } from '@/services/supabase';
 import type { CheckInResponse, EventRecord, RegistrationWithAttendee } from '@/types/domain';
-import { formatDateTime } from '@/utils/format';
+import { formatDateTime, getCategoryStyle } from '@/utils/format';
 import { Button } from '@/components/ui/Button';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/Card';
 import { Input, Select } from '@/components/ui/Input';
@@ -309,9 +309,20 @@ export function ScannerPage() {
               <h2 className="text-lg font-bold tracking-tight">{lastResult.message}</h2>
               {lastResult.attendee && (
                 <div className="text-sm space-y-0.5">
-                  <p className="font-semibold">{lastResult.attendee.full_name}</p>
+                  <div className="flex flex-wrap items-center gap-2">
+                    <p className="font-semibold">{lastResult.attendee.full_name}</p>
+                    {lastResult.attendee.category && (
+                      <span
+                        className={`text-[11px] font-bold uppercase px-2.5 py-0.5 rounded-full border ${
+                          getCategoryStyle(lastResult.attendee.category).badge
+                        }`}
+                      >
+                        {lastResult.attendee.category}
+                      </span>
+                    )}
+                  </div>
                   <p className="opacity-80">
-                    Doc: {lastResult.attendee.document_number}
+                    Doc: {lastResult.attendee.document || lastResult.attendee.document_number}
                     {lastResult.attendee.company ? ` · ${lastResult.attendee.company}` : ''}
                   </p>
                 </div>

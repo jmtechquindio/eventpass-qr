@@ -39,6 +39,7 @@ interface DashboardStats {
   attendance_rate: number;
   registrations_by_day: { day: string; count: number }[];
   checkins_by_hour: { hour: string; count: number }[];
+  by_category?: { category: string; count: number; checked_in: number }[];
 }
 
 interface CheckInHistoryRow {
@@ -265,6 +266,26 @@ export function EventDashboardTab({ event }: { event: EventRecord }) {
           </div>
         </CardContent>
       </Card>
+
+      {/* Category Breakdown */}
+      {stats?.by_category && stats.by_category.length > 0 && (
+        <Card>
+          <CardHeader>
+            <h3 className="text-sm font-semibold text-slate-900">Distribución por Categoría</h3>
+          </CardHeader>
+          <CardContent className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+            {stats.by_category.map((cat) => (
+              <div key={cat.category} className="p-3.5 rounded-xl bg-slate-50 border border-slate-200">
+                <p className="text-xs font-semibold text-slate-700">{cat.category}</p>
+                <p className="text-xl font-bold text-[#0B2D5B] mt-1">{cat.count}</p>
+                <p className="text-[11px] text-slate-500 mt-0.5">
+                  {cat.checked_in} ingresaron
+                </p>
+              </div>
+            ))}
+          </CardContent>
+        </Card>
+      )}
 
       {/* Charts */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">

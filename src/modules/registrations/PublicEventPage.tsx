@@ -13,6 +13,7 @@ import { SupabaseConfigBanner } from '@/components/SupabaseConfigBanner';
 interface RegistrationResult {
   registration_id: string;
   registration_code: string;
+  category?: string;
   qr_token: string;
   attendee: {
     first_name: string;
@@ -32,6 +33,7 @@ export function PublicEventPage() {
 
   const [formValues, setFormValues] = useState<Record<string, string | boolean>>({
     document_type: 'CC',
+    category: 'General',
   });
   const [privacyAccepted, setPrivacyAccepted] = useState(false);
   const [submitting, setSubmitting] = useState(false);
@@ -135,6 +137,7 @@ export function PublicEventPage() {
       p_custom_answers: customAnswers,
       p_privacy_accepted: privacyAccepted,
       p_source: 'public',
+      p_category: String(formValues.category || 'General'),
     });
     setSubmitting(false);
 
@@ -158,6 +161,7 @@ export function PublicEventPage() {
               event={event}
               branding={branding}
               registrationCode={result.registration_code}
+              category={result.category || String(formValues.category || 'General')}
               qrToken={result.qr_token}
               attendee={result.attendee}
             />
@@ -324,6 +328,20 @@ export function PublicEventPage() {
                       );
                     })}
                   </div>
+
+                  {event.available_categories && event.available_categories.length > 0 && (
+                    <Select
+                      label="Categoría de asistencia"
+                      value={String(formValues.category || 'General')}
+                      onChange={(e) => handleFieldChange('category', e.target.value)}
+                    >
+                      {event.available_categories.map((cat) => (
+                        <option key={cat} value={cat}>
+                          {cat}
+                        </option>
+                      ))}
+                    </Select>
+                  )}
 
                   {event.require_privacy_consent && (
                     <div className="p-4 rounded-2xl bg-slate-50 border border-slate-200 space-y-2">

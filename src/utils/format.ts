@@ -40,3 +40,18 @@ export const ROLE_LABELS: Record<string, string> = {
   event_coordinator: 'Coordinador de Evento',
   access_staff: 'Personal de Acceso',
 };
+
+export const CATEGORY_STYLES: Record<string, { badge: string; hex: string }> = {
+  General: { badge: 'bg-slate-100 text-slate-700 border-slate-200', hex: '#0077C8' },
+  VIP: { badge: 'bg-amber-100 text-amber-800 border-amber-300', hex: '#D97706' },
+  Ponente: { badge: 'bg-purple-100 text-purple-800 border-purple-300', hex: '#7C3AED' },
+  Prensa: { badge: 'bg-cyan-100 text-cyan-800 border-cyan-300', hex: '#0891B2' },
+};
+
+export function getCategoryStyle(category?: string | null) {
+  if (!category) return CATEGORY_STYLES.General;
+  return CATEGORY_STYLES[category] ?? {
+    badge: 'bg-blue-50 text-blue-700 border-blue-200',
+    hex: '#0B2D5B',
+  };
+}

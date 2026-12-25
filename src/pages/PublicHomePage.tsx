@@ -49,6 +49,7 @@ interface PassLookupResult {
   checked_in?: boolean;
   checked_in_at?: string | null;
   registration_code?: string;
+  category?: string;
   attendee?: {
     first_name: string;
     last_name: string;
@@ -383,6 +384,7 @@ export function PublicHomePage() {
                               signerName: passResult.event!.certificate_signer_name,
                               signerTitle: passResult.event!.certificate_signer_title,
                               registrationCode: passResult.registration_code!,
+                              category: passResult.category || 'General',
                               attendee: passResult.attendee!,
                             })
                           }
@@ -404,6 +406,7 @@ export function PublicHomePage() {
                               signerName: passResult.event!.certificate_signer_name,
                               signerTitle: passResult.event!.certificate_signer_title,
                               registrationCode: passResult.registration_code!,
+                              category: passResult.category || 'General',
                               attendee: passResult.attendee!,
                             })
                           }

@@ -59,6 +59,7 @@ export interface EventRecord {
   certificate_min_checkins: number;
   certificate_signer_name: string | null;
   certificate_signer_title: string | null;
+  available_categories?: string[];
   created_at: string;
   updated_at: string;
 }
@@ -114,6 +115,7 @@ export interface RegistrationWithAttendee {
   event_id: string;
   attendee_id: string;
   registration_code: string;
+  category?: string;
   status: RegistrationStatus;
   source: 'public' | 'admin' | 'import';
   custom_answers: Record<string, string | boolean | number>;
@@ -142,9 +144,11 @@ export interface CheckInResponse {
   first_checkin_at?: string;
   attendee?: {
     full_name: string;
+    document?: string;
     document_number: string;
     company?: string | null;
     registration_code?: string;
+    category?: string;
   };
 }
 
@@ -157,6 +161,7 @@ export interface EventDashboardStats {
   attendance_rate: number;
   registrations_by_day: { day: string; count: number }[];
   checkins_by_hour: { hour: string; count: number }[];
+  by_category?: { category: string; count: number; checked_in: number }[];
 }
 
 export interface PublicEventPayload {

@@ -21,7 +21,7 @@ import {
   type ParsedImportRow,
 } from '@/modules/attendees/ImportExportUtils';
 import { DigitalAccreditation } from '@/modules/qr/DigitalAccreditation';
-import { formatDateTime } from '@/utils/format';
+import { formatDateTime, getCategoryStyle } from '@/utils/format';
 import { Button } from '@/components/ui/Button';
 import { Card, CardContent } from '@/components/ui/Card';
 import { Input } from '@/components/ui/Input';
@@ -467,6 +467,7 @@ export function EventAttendeesTab({ event, branding }: Props) {
             <thead className="bg-slate-50 border-b border-slate-200 text-xs uppercase text-slate-500">
               <tr>
                 <th className="px-4 py-3">Código</th>
+                <th className="px-4 py-3">Categoría</th>
                 <th className="px-4 py-3">Asistente</th>
                 <th className="px-4 py-3">Documento</th>
                 <th className="px-4 py-3">Empresa</th>
@@ -493,6 +494,11 @@ export function EventAttendeesTab({ event, branding }: Props) {
                   <tr key={reg.id} className="hover:bg-slate-50/70">
                     <td className="px-4 py-3 font-mono text-xs text-slate-600">
                       {reg.registration_code}
+                    </td>
+                    <td className="px-4 py-3">
+                      <Badge className={getCategoryStyle(reg.category).badge}>
+                        {reg.category || 'General'}
+                      </Badge>
                     </td>
                     <td className="px-4 py-3">
                       <p className="font-medium text-slate-900">

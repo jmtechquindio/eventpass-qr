@@ -81,6 +81,7 @@ export function EventCertificatesTab({ event, branding, onEventUpdated }: Props)
     signerName: signerName || null,
     signerTitle: signerTitle || null,
     registrationCode: reg.registration_code,
+    category: reg.category || 'General',
     attendee: reg.attendees,
   });
 

@@ -1,6 +1,6 @@
 import { jsPDF } from 'jspdf';
 import QRCodeLib from 'qrcode';
-import { formatDateOnly } from '@/utils/format';
+import { formatDateOnly, getCategoryStyle } from '@/utils/format';
 
 export interface CertificateTemplateInput {
   eventName: string;
@@ -12,6 +12,7 @@ export interface CertificateTemplateInput {
   signerName: string | null;
   signerTitle: string | null;
   registrationCode: string;
+  category?: string | null;
   attendee: {
     first_name: string;
     last_name: string;
@@ -140,12 +141,20 @@ export async function generateCarnetPdf(input: CertificateTemplateInput): Promis
   const titleLines = doc.splitTextToSize(input.eventName, 76);
   doc.text(titleLines.slice(0, 2), 45, 21, { align: 'center' });
 
-  // Insignia ASISTENTE CONFIRMADO
+  // Insignia ASISTENTE CONFIRMADO + Categoría
+  const catLabel = (input.category || 'General').toUpperCase();
+  const catColor = getCategoryStyle(input.category).hex;
   doc.setFillColor('#DCFCE7');
-  doc.roundedRect(18, 35, 54, 7, 3.5, 3.5, 'F');
+  doc.roundedRect(8, 35, 48, 7, 3.5, 3.5, 'F');
   doc.setTextColor('#15803D');
-  doc.setFontSize(7.5);
-  doc.text('ASISTENTE CONFIRMADO', 45, 39.7, { align: 'center' });
+  doc.setFontSize(7);
+  doc.text('ASISTENTE CONFIRMADO', 32, 39.7, { align: 'center' });
+
+  doc.setFillColor(catColor);
+  doc.roundedRect(58, 35, 24, 7, 3.5, 3.5, 'F');
+  doc.setTextColor('#FFFFFF');
+  doc.setFontSize(7);
+  doc.text(catLabel, 70, 39.7, { align: 'center' });
 
   // Nombre completo
   doc.setTextColor('#0F172A');

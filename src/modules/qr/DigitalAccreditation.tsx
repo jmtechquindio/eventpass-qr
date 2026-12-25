@@ -4,7 +4,7 @@ import { jsPDF } from 'jspdf';
 import { motion } from 'motion/react';
 import { CalendarDays, CheckCircle2, Download, FileText, MapPin } from 'lucide-react';
 import type { EventBranding, EventRecord } from '@/types/domain';
-import { formatDateOnly } from '@/utils/format';
+import { formatDateOnly, getCategoryStyle } from '@/utils/format';
 import { Button } from '@/components/ui/Button';
 
 interface Props {
@@ -14,6 +14,7 @@ interface Props {
     'organizer_display_name' | 'logo_url' | 'primary_color' | 'secondary_color' | 'access_instructions'
   >;
   registrationCode: string;
+  category?: string;
   qrToken: string;
   attendee: {
     first_name: string;
@@ -28,6 +29,7 @@ export function DigitalAccreditation({
   event,
   branding,
   registrationCode,
+  category = 'General',
   qrToken,
   attendee,
 }: Props) {
@@ -74,10 +76,10 @@ export function DigitalAccreditation({
     // QR Image
     doc.addImage(qrDataUrl, 'PNG', 44, 74, 60, 60);
 
-    // Registration code
+    // Registration code & category
     doc.setFontSize(11);
     doc.setTextColor('#0F172A');
-    doc.text(`Código: ${registrationCode}`, 74, 142, { align: 'center' });
+    doc.text(`Código: ${registrationCode} · Categoría: ${category.toUpperCase()}`, 74, 142, { align: 'center' });
 
     // Event date & location
     doc.setFontSize(9);
@@ -132,6 +134,13 @@ export function DigitalAccreditation({
       {/* Body */}
       <div className="p-6 space-y-5 text-center">
         <div>
+          <span
+            className={`inline-block text-[11px] font-bold uppercase tracking-wider px-3 py-0.5 rounded-full border mb-2 ${
+              getCategoryStyle(category).badge
+            }`}
+          >
+            {category}
+          </span>
           <h3 className="text-xl font-bold text-slate-900">{fullName}</h3>
           {attendee.company && (
             <p className="text-sm font-medium text-slate-600 mt-0.5">{attendee.company}</p>
