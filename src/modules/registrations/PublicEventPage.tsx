@@ -378,6 +378,16 @@ export function PublicEventPage() {
                             Autorización de datos personales:
                           </strong>
                           {event.privacy_notice_text}
+                          {event.privacy_policy_url && (
+                            <a
+                              href={event.privacy_policy_url}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              className="ml-1.5 text-[#0077C8] font-medium hover:underline"
+                            >
+                              Ver política completa
+                            </a>
+                          )}
                         </span>
                       </label>
                     </div>

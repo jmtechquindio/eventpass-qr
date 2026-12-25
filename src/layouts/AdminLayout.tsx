@@ -21,17 +21,23 @@ export function AdminLayout() {
   const navigate = useNavigate();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 
-  const navItems = [
-    { to: '/admin/eventos', label: 'Eventos', icon: CalendarDays },
-    { to: '/admin/escaner', label: 'Control de Acceso', icon: ScanLine },
-    ...(activeRole === 'org_admin' || profile?.is_superadmin
+  const navItems =
+    activeRole === 'access_staff'
       ? [
-          { to: '/admin/equipo', label: 'Equipo y Roles', icon: Users },
-          { to: '/admin/organizaciones', label: 'Organizaciones', icon: Building2 },
+          { to: '/admin/escaner', label: 'Control de Acceso', icon: ScanLine },
+          { to: '/admin/ayuda', label: 'Ayuda y Presentación', icon: HelpCircle },
         ]
-      : [{ to: '/admin/organizaciones', label: 'Organizaciones', icon: Building2 }]),
-    { to: '/admin/ayuda', label: 'Ayuda y Presentación', icon: HelpCircle },
-  ];
+      : [
+          { to: '/admin/eventos', label: 'Eventos', icon: CalendarDays },
+          { to: '/admin/escaner', label: 'Control de Acceso', icon: ScanLine },
+          ...(activeRole === 'org_admin' || profile?.is_superadmin
+            ? [
+                { to: '/admin/equipo', label: 'Equipo y Roles', icon: Users },
+                { to: '/admin/organizaciones', label: 'Organizaciones', icon: Building2 },
+              ]
+            : [{ to: '/admin/organizaciones', label: 'Organizaciones', icon: Building2 }]),
+          { to: '/admin/ayuda', label: 'Ayuda y Presentación', icon: HelpCircle },
+        ];
 
   const handleSignOut = async () => {
     await signOut();

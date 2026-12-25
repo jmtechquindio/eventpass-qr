@@ -18,6 +18,7 @@ export function EventFormBuilder({ event, onEventUpdated }: Props) {
   const [newType, setNewType] = useState<FieldType>('text');
   const [newOptions, setNewOptions] = useState('');
   const [savingRules, setSavingRules] = useState(false);
+  const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
   const loadFields = async () => {
     if (!supabase) return;
@@ -35,16 +36,22 @@ export function EventFormBuilder({ event, onEventUpdated }: Props) {
 
   const toggleField = async (field: RegistrationField, key: 'is_enabled' | 'is_required') => {
     if (!supabase) return;
+    setErrorMsg(null);
     const nextVal = !field[key];
-    await supabase
+    const { error } = await supabase
       .from('registration_fields')
       .update({ [key]: nextVal })
       .eq('id', field.id);
+    if (error) {
+      setErrorMsg(error.message);
+      return;
+    }
     loadFields();
   };
 
   const addCustomField = async () => {
     if (!supabase || !newLabel.trim()) return;
+    setErrorMsg(null);
     const key = `custom_${slugify(newLabel)}_${Date.now().toString().slice(-4)}`;
     const optionsArray =
       newType === 'select'
@@ -54,7 +61,7 @@ export function EventFormBuilder({ event, onEventUpdated }: Props) {
             .filter(Boolean)
         : [];
 
-    await supabase.from('registration_fields').insert({
+    const { error } = await supabase.from('registration_fields').insert({
       event_id: event.id,
       field_key: key,
       label: newLabel.trim(),
@@ -66,6 +73,11 @@ export function EventFormBuilder({ event, onEventUpdated }: Props) {
       sort_order: fields.length + 1,
     });
 
+    if (error) {
+      setErrorMsg(error.message);
+      return;
+    }
+
     setNewLabel('');
     setNewOptions('');
     loadFields();
@@ -73,25 +85,40 @@ export function EventFormBuilder({ event, onEventUpdated }: Props) {
 
   const deleteCustomField = async (id: string) => {
     if (!supabase) return;
-    await supabase.from('registration_fields').delete().eq('id', id);
+    setErrorMsg(null);
+    const { error } = await supabase.from('registration_fields').delete().eq('id', id);
+    if (error) {
+      setErrorMsg(error.message);
+      return;
+    }
     loadFields();
   };
 
   const updateRule = async (patch: Partial<EventRecord>) => {
     if (!supabase) return;
     setSavingRules(true);
-    const { data } = await supabase
+    setErrorMsg(null);
+    const { data, error } = await supabase
       .from('events')
       .update(patch)
       .eq('id', event.id)
       .select('*')
       .single();
     setSavingRules(false);
+    if (error) {
+      setErrorMsg(error.message);
+      return;
+    }
     if (data) onEventUpdated(data as EventRecord);
   };
 
   return (
     <div className="space-y-6">
+      {errorMsg && (
+        <div className="p-3.5 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 text-sm">
+          {errorMsg}
+        </div>
+      )}
       <Card>
         <CardHeader>
           <CardTitle>Reglas de Inscripción y Estado</CardTitle>
