@@ -37,6 +37,15 @@ export interface OrganizationMember {
   profiles?: Pick<Profile, 'id' | 'email' | 'full_name'>;
 }
 
+export interface TemplateTextLayout {
+  nameY: number;
+  docY: number;
+  nameSize: number;
+  docSize: number;
+  textColor: string;
+  showQr?: boolean;
+}
+
 export interface EventRecord {
   id: string;
   organization_id: string;
@@ -59,6 +68,10 @@ export interface EventRecord {
   certificate_min_checkins: number;
   certificate_signer_name: string | null;
   certificate_signer_title: string | null;
+  diploma_template_url?: string | null;
+  carnet_template_url?: string | null;
+  diploma_layout?: TemplateTextLayout;
+  carnet_layout?: TemplateTextLayout;
   available_categories?: string[];
   created_at: string;
   updated_at: string;

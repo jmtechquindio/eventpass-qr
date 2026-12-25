@@ -16,6 +16,7 @@ import {
 } from 'lucide-react';
 import { supabase } from '@/services/supabase';
 import { KirmaLogo } from '@/components/KirmaLogo';
+import type { TemplateTextLayout } from '@/types/domain';
 import { formatDateOnly } from '@/utils/format';
 import {
   generateCarnetPdf,
@@ -65,6 +66,10 @@ interface PassLookupResult {
     certificate_enabled: boolean;
     certificate_signer_name: string | null;
     certificate_signer_title: string | null;
+    diploma_template_url?: string | null;
+    carnet_template_url?: string | null;
+    diploma_layout?: TemplateTextLayout;
+    carnet_layout?: TemplateTextLayout;
   };
   branding?: {
     organizer_display_name: string | null;
@@ -385,6 +390,10 @@ export function PublicHomePage() {
                               signerTitle: passResult.event!.certificate_signer_title,
                               registrationCode: passResult.registration_code!,
                               category: passResult.category || 'General',
+                              diplomaTemplateUrl: passResult.event!.diploma_template_url,
+                              carnetTemplateUrl: passResult.event!.carnet_template_url,
+                              diplomaLayout: passResult.event!.diploma_layout,
+                              carnetLayout: passResult.event!.carnet_layout,
                               attendee: passResult.attendee!,
                             })
                           }
@@ -407,6 +416,10 @@ export function PublicHomePage() {
                               signerTitle: passResult.event!.certificate_signer_title,
                               registrationCode: passResult.registration_code!,
                               category: passResult.category || 'General',
+                              diplomaTemplateUrl: passResult.event!.diploma_template_url,
+                              carnetTemplateUrl: passResult.event!.carnet_template_url,
+                              diplomaLayout: passResult.event!.diploma_layout,
+                              carnetLayout: passResult.event!.carnet_layout,
                               attendee: passResult.attendee!,
                             })
                           }
