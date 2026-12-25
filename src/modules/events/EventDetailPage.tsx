@@ -6,6 +6,7 @@ import {
   BarChart3,
   Check,
   Copy,
+  Database,
   ExternalLink,
   ListChecks,
   Palette,
@@ -32,8 +33,11 @@ const EventFormBuilder = lazy(() =>
 const EventCertificatesTab = lazy(() =>
   import('@/modules/certificates/EventCertificatesTab').then((m) => ({ default: m.EventCertificatesTab }))
 );
+const EventDataExportTab = lazy(() =>
+  import('@/modules/reports/EventDataExportTab').then((m) => ({ default: m.EventDataExportTab }))
+);
 
-type TabKey = 'dashboard' | 'attendees' | 'branding' | 'form' | 'certificates';
+type TabKey = 'dashboard' | 'attendees' | 'branding' | 'form' | 'certificates' | 'export';
 
 export function EventDetailPage() {
   const { eventId } = useParams<{ eventId: string }>();
@@ -102,6 +106,7 @@ export function EventDetailPage() {
     { key: 'branding', label: 'Branding', icon: Palette },
     { key: 'form', label: 'Formulario y Reglas', icon: ListChecks },
     { key: 'certificates', label: 'Certificados', icon: Award },
+    { key: 'export', label: 'Exportar Datos', icon: Database },
   ];
 
   return (
@@ -187,6 +192,7 @@ export function EventDetailPage() {
         {tab === 'certificates' && (
           <EventCertificatesTab event={event} branding={branding} onEventUpdated={loadEvent} />
         )}
+        {tab === 'export' && <EventDataExportTab event={event} />}
       </Suspense>
     </div>
   );
