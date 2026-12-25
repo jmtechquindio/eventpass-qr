@@ -256,7 +256,7 @@ BEGIN
 
   IF v_cred.id IS NULL THEN
     INSERT INTO public.check_ins (organization_id, event_id, scanned_by, method, result, reason, device_info)
-    VALUES (v_event.organization_id, p_event_id, v_uid, 'qr_camera', 'red', 'Código QR inválido o no corresponde a este evento', p_device_info);
+    VALUES (v_event.organization_id, p_event_id, v_uid, 'qr_scan', 'red', 'Código QR inválido o no corresponde a este evento', p_device_info);
 
     RETURN jsonb_build_object(
       'status', 'red',
@@ -270,7 +270,7 @@ BEGIN
 
   IF v_cred.status = 'revoked' THEN
     INSERT INTO public.check_ins (organization_id, event_id, registration_id, qr_credential_id, scanned_by, method, result, reason, device_info)
-    VALUES (v_event.organization_id, p_event_id, v_reg.id, v_cred.id, v_uid, 'qr_camera', 'red', 'Código QR revocado o reemplazado', p_device_info);
+    VALUES (v_event.organization_id, p_event_id, v_reg.id, v_cred.id, v_uid, 'qr_scan', 'red', 'Código QR revocado o reemplazado', p_device_info);
 
     RETURN jsonb_build_object(
       'status', 'red',
@@ -281,7 +281,7 @@ BEGIN
 
   IF v_reg.status = 'cancelled' THEN
     INSERT INTO public.check_ins (organization_id, event_id, registration_id, qr_credential_id, scanned_by, method, result, reason, device_info)
-    VALUES (v_event.organization_id, p_event_id, v_reg.id, v_cred.id, v_uid, 'qr_camera', 'red', 'Inscripción cancelada', p_device_info);
+    VALUES (v_event.organization_id, p_event_id, v_reg.id, v_cred.id, v_uid, 'qr_scan', 'red', 'Inscripción cancelada', p_device_info);
 
     RETURN jsonb_build_object(
       'status', 'red',
@@ -296,7 +296,7 @@ BEGIN
     WHERE registration_id = v_reg.id AND result = 'green';
 
     INSERT INTO public.check_ins (organization_id, event_id, registration_id, qr_credential_id, scanned_by, method, result, reason, device_info)
-    VALUES (v_event.organization_id, p_event_id, v_reg.id, v_cred.id, v_uid, 'qr_camera', 'red', 'ESTE ASISTENTE YA FUE REGISTRADO', p_device_info);
+    VALUES (v_event.organization_id, p_event_id, v_reg.id, v_cred.id, v_uid, 'qr_scan', 'red', 'ESTE ASISTENTE YA FUE REGISTRADO', p_device_info);
 
     RETURN jsonb_build_object(
       'status', 'red',
@@ -315,7 +315,7 @@ BEGIN
 
   IF v_reg.status = 'pending_review' THEN
     INSERT INTO public.check_ins (organization_id, event_id, registration_id, qr_credential_id, scanned_by, method, result, reason, device_info)
-    VALUES (v_event.organization_id, p_event_id, v_reg.id, v_cred.id, v_uid, 'qr_camera', 'yellow', 'Requiere revisión administrativa', p_device_info);
+    VALUES (v_event.organization_id, p_event_id, v_reg.id, v_cred.id, v_uid, 'qr_scan', 'yellow', 'Requiere revisión administrativa', p_device_info);
 
     RETURN jsonb_build_object(
       'status', 'yellow',
@@ -335,7 +335,7 @@ BEGIN
   UPDATE public.registrations SET checked_in_at = now() WHERE id = v_reg.id;
 
   INSERT INTO public.check_ins (organization_id, event_id, registration_id, qr_credential_id, scanned_by, method, result, reason, device_info)
-  VALUES (v_event.organization_id, p_event_id, v_reg.id, v_cred.id, v_uid, 'qr_camera', 'green', 'Acceso autorizado', p_device_info);
+  VALUES (v_event.organization_id, p_event_id, v_reg.id, v_cred.id, v_uid, 'qr_scan', 'green', 'Acceso autorizado', p_device_info);
 
   RETURN jsonb_build_object(
     'status', 'green',
