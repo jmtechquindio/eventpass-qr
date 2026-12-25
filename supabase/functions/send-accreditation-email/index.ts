@@ -18,15 +18,34 @@ Deno.serve(async (req) => {
     const supabaseUrl = Deno.env.get('SUPABASE_URL')!;
     const serviceKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!;
     const resendKey = Deno.env.get('RESEND_API_KEY');
-    const emailFrom = Deno.env.get('EMAIL_FROM') || 'acreditaciones@eventpass.local';
+    const emailFrom = Deno.env.get('EMAIL_FROM') || 'EventPass QR <onboarding@resend.dev>';
 
     const supabase = createClient(supabaseUrl, serviceKey);
-    const { organization_id, event_id, registration_id, recipient_email, attendee_name, event_name, registration_code, primary_color, organizer_name, template_type } =
-      await req.json();
+    const body = await req.json();
+    const organization_id = body.organization_id || body.organizationId || null;
+    const event_id = body.event_id || body.eventId;
+    const registration_id = body.registration_id || body.registrationId;
+    const recipient_email = body.recipient_email || body.recipientEmail;
+    const attendee_name = body.attendee_name || body.recipientName || 'Asistente';
+    const event_name = body.event_name || body.eventName || 'Evento';
+    const registration_code = body.registration_code || body.registrationCode || '';
+    const primary_color = body.primary_color || body.primaryColor;
+    const organizer_name = body.organizer_name || body.organizerName;
+    const template_type = body.template_type || body.templateType;
+
+    let resolvedOrgId = organization_id;
+    if (!resolvedOrgId && event_id) {
+      const { data: ev } = await supabase
+        .from('events')
+        .select('organization_id')
+        .eq('id', event_id)
+        .maybeSingle();
+      resolvedOrgId = ev?.organization_id ?? null;
+    }
 
     if (!resendKey) {
       await supabase.from('email_notifications').insert({
-        organization_id,
+        organization_id: resolvedOrgId,
         event_id,
         registration_id,
         recipient_email,
@@ -76,7 +95,7 @@ Deno.serve(async (req) => {
     const data = await res.json();
     if (!res.ok) {
       await supabase.from('email_notifications').insert({
-        organization_id,
+        organization_id: resolvedOrgId,
         event_id,
         registration_id,
         recipient_email,
@@ -91,7 +110,7 @@ Deno.serve(async (req) => {
     }
 
     await supabase.from('email_notifications').insert({
-      organization_id,
+      organization_id: resolvedOrgId,
       event_id,
       registration_id,
       recipient_email,

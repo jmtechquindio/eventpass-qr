@@ -146,7 +146,27 @@ export function PublicEventPage() {
       return;
     }
 
-    setResult(data as RegistrationResult);
+    const regResult = data as RegistrationResult;
+    setResult(regResult);
+
+    // Send confirmation email in background (non-blocking)
+    supabase.functions
+      .invoke('send-accreditation-email', {
+        body: {
+          event_id: event.id,
+          registration_id: regResult.registration_id,
+          recipient_email: regResult.attendee.email,
+          attendee_name: `${regResult.attendee.first_name} ${regResult.attendee.last_name}`,
+          event_name: event.name,
+          registration_code: regResult.registration_code,
+          primary_color: branding.primary_color,
+          organizer_name: branding.organizer_display_name,
+          template_type: 'confirmation',
+        },
+      })
+      .catch(() => {
+        // Non-blocking email notification
+      });
   };
 
   return (
