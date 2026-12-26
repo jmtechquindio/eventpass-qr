@@ -153,6 +153,18 @@ export function ScannerPage() {
     const config = { fps: 10, qrbox: { width: 240, height: 240 } };
 
     try {
+      // Force native browser camera permission prompt directly on user tap
+      let preStream: MediaStream;
+      try {
+        preStream = await navigator.mediaDevices.getUserMedia({
+          video: { facingMode: mode },
+          audio: false,
+        });
+      } catch {
+        preStream = await navigator.mediaDevices.getUserMedia({ video: true, audio: false });
+      }
+      preStream.getTracks().forEach((t) => t.stop());
+
       const qr = new Html5Qrcode('qr-reader-container');
       scannerRef.current = qr;
 
