@@ -132,7 +132,9 @@ export function ScannerPage() {
 
   const startCamera = async (mode: 'environment' | 'user' = facingMode) => {
     setCameraError(null);
-    await stopCamera();
+    if (scannerRef.current) {
+      await stopCamera();
+    }
 
     if (!window.isSecureContext) {
       setCameraError('La cámara requiere conexión segura (HTTPS). Abre la aplicación mediante HTTPS.');
@@ -201,6 +203,23 @@ export function ScannerPage() {
     setFacingMode(next);
     if (scanning) {
       await startCamera(next);
+    }
+  };
+
+  const handlePhotoQrScan = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    e.target.value = '';
+    if (!file || !selectedEventId) return;
+    setCameraError(null);
+    try {
+      const qr = new Html5Qrcode('qr-reader-container');
+      const decodedText = await qr.scanFile(file, false);
+      qr.clear();
+      await validateToken(decodedText);
+    } catch {
+      setCameraError(
+        'No se detectó un código QR claro en la foto. Acerca la cámara al código e intenta de nuevo o usa Búsqueda Manual.'
+      );
     }
   };
 
@@ -428,6 +447,24 @@ export function ScannerPage() {
                 <RefreshCw className="h-4 w-4" />
                 {facingMode === 'environment' ? 'Trasera' : 'Frontal'}
               </Button>
+
+              <label
+                className={`inline-flex items-center justify-center gap-2 font-medium h-10 px-4 text-sm rounded-xl border border-slate-300 bg-white text-slate-700 hover:bg-slate-50 transition-all cursor-pointer ${
+                  !selectedEventId || !isOnline ? 'opacity-50 pointer-events-none' : ''
+                }`}
+                title="Abrir cámara nativa del celular para tomar foto al QR"
+              >
+                <Camera className="h-4 w-4 text-[#0077C8]" />
+                Foto QR
+                <input
+                  type="file"
+                  accept="image/*"
+                  capture="environment"
+                  className="hidden"
+                  disabled={!selectedEventId || !isOnline}
+                  onChange={handlePhotoQrScan}
+                />
+              </label>
             </div>
           </CardContent>
         </Card>
