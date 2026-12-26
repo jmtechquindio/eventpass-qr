@@ -153,25 +153,14 @@ export function ScannerPage() {
     const config = { fps: 10, qrbox: { width: 240, height: 240 } };
 
     try {
-      // Force native browser camera permission prompt directly on user tap
-      let preStream: MediaStream;
-      try {
-        preStream = await navigator.mediaDevices.getUserMedia({
-          video: { facingMode: mode },
-          audio: false,
-        });
-      } catch {
-        preStream = await navigator.mediaDevices.getUserMedia({ video: true, audio: false });
-      }
-      preStream.getTracks().forEach((t) => t.stop());
-
       const qr = new Html5Qrcode('qr-reader-container');
       scannerRef.current = qr;
 
       try {
         await qr.start({ facingMode: mode }, config, onDecode, onIgnore);
       } catch (primaryErr) {
-        // Fallback: laptops/desktops often lack 'environment' camera; try first available camera ID
+        // Small delay so Android camera HAL releases any failed handle before fallback
+        await new Promise((r) => setTimeout(r, 350));
         const cameras = await Html5Qrcode.getCameras().catch(() => []);
         if (cameras.length > 0) {
           const preferred =
@@ -420,11 +409,13 @@ export function ScannerPage() {
             </CardDescription>
           </CardHeader>
           <CardContent className="space-y-4">
-            <div
-              id="qr-reader-container"
-              className="w-full min-h-[260px] bg-slate-900 rounded-2xl overflow-hidden flex items-center justify-center text-slate-400 text-xs"
-            >
-              {!scanning && 'Cámara en espera'}
+            <div className="relative w-full min-h-[260px] bg-slate-900 rounded-2xl overflow-hidden">
+              <div id="qr-reader-container" className="w-full min-h-[260px]" />
+              {!scanning && (
+                <div className="absolute inset-0 flex items-center justify-center text-slate-400 text-xs pointer-events-none">
+                  Cámara en espera
+                </div>
+              )}
             </div>
 
             {cameraError && (

@@ -30,3 +30,12 @@
 ::-webkit-scrollbar-thumb:hover {
   background: #94a3b8;
 }
+
+/* Ensure html5-qrcode video element is always visible and properly sized on mobile */
+#qr-reader-container video {
+  width: 100% !important;
+  height: auto !important;
+  min-height: 260px;
+  object-fit: cover;
+  display: block;
+}
