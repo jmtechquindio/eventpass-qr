@@ -134,24 +134,63 @@ export function ScannerPage() {
     setCameraError(null);
     await stopCamera();
 
+    if (!window.isSecureContext) {
+      setCameraError('La cámara requiere conexión segura (HTTPS). Abre la aplicación mediante HTTPS.');
+      return;
+    }
+
+    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+      setCameraError('Este navegador o vista embebida no soporta acceso a cámara. Ábrelo en Chrome/Safari o usa Búsqueda Manual.');
+      return;
+    }
+
+    const onDecode = (decodedText: string) => {
+      validateToken(decodedText);
+    };
+    const onIgnore = () => {};
+    const config = { fps: 10, qrbox: { width: 240, height: 240 } };
+
     try {
       const qr = new Html5Qrcode('qr-reader-container');
       scannerRef.current = qr;
-      await qr.start(
-        { facingMode: mode },
-        { fps: 10, qrbox: { width: 240, height: 240 } },
-        (decodedText) => {
-          validateToken(decodedText);
-        },
-        () => {
-          // Ignore per-frame decode misses
+
+      try {
+        await qr.start({ facingMode: mode }, config, onDecode, onIgnore);
+      } catch (primaryErr) {
+        // Fallback: laptops/desktops often lack 'environment' camera; try first available camera ID
+        const cameras = await Html5Qrcode.getCameras().catch(() => []);
+        if (cameras.length > 0) {
+          const preferred =
+            mode === 'environment'
+              ? cameras.find((c) => /back|rear|environment|trasera/i.test(c.label)) || cameras[0]
+              : cameras.find((c) => /front|user|integrated|webcam|frontal/i.test(c.label)) || cameras[0];
+          await qr.start(preferred.id, config, onDecode, onIgnore);
+        } else {
+          throw primaryErr;
         }
-      );
+      }
+
       setScanning(true);
     } catch (err) {
-      setCameraError(
-        'No se pudo acceder a la cámara. Verifica los permisos del navegador o usa la búsqueda manual.'
-      );
+      const msg = err instanceof Error ? err.message : String(err);
+      const name = err instanceof Error ? err.name : '';
+      if (/NotAllowed|Permission/i.test(name + msg)) {
+        setCameraError(
+          'Permiso de cámara denegado. Haz clic en el ícono de candado/cámara junto a la URL del navegador para permitir la cámara, o usa Búsqueda Manual.'
+        );
+      } else if (/NotFound|DevicesNotFound|Requested device not found/i.test(name + msg)) {
+        setCameraError(
+          'No se detectó ninguna cámara disponible en este dispositivo. Usa Búsqueda Manual para registrar ingresos.'
+        );
+      } else if (/NotReadable|TrackStartError/i.test(name + msg)) {
+        setCameraError(
+          'La cámara está siendo usada por otra aplicación. Ciérrala e intenta de nuevo, o usa Búsqueda Manual.'
+        );
+      } else {
+        setCameraError(
+          `No se pudo iniciar la cámara (${msg}). Verifica los permisos del navegador o usa Búsqueda Manual.`
+        );
+      }
       setScanning(false);
       console.error(err);
     }
