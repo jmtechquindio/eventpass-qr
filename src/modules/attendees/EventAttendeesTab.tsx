@@ -69,6 +69,7 @@ export function EventAttendeesTab({ event, branding }: Props) {
   const [newEmail, setNewEmail] = useState('');
   const [newPhone, setNewPhone] = useState('');
   const [newCompany, setNewCompany] = useState('');
+  const [newCategory, setNewCategory] = useState('General');
   const [submitting, setSubmitting] = useState(false);
 
   // Import state
@@ -166,8 +167,9 @@ export function EventAttendeesTab({ event, branding }: Props) {
       p_job_title: null,
       p_city: null,
       p_custom_answers: {},
+      p_privacy_accepted: true,
       p_source: 'admin',
-      p_privacy_consent: true,
+      p_category: newCategory,
     });
 
     setSubmitting(false);
@@ -184,6 +186,7 @@ export function EventAttendeesTab({ event, branding }: Props) {
     setNewEmail('');
     setNewPhone('');
     setNewCompany('');
+    setNewCategory('General');
     await loadRegistrations();
     setFeedback({
       type: 'ok',
@@ -364,8 +367,9 @@ export function EventAttendeesTab({ event, branding }: Props) {
         p_job_title: row.job_title || null,
         p_city: row.city || null,
         p_custom_answers: {},
+        p_privacy_accepted: true,
         p_source: 'import',
-        p_privacy_consent: true,
+        p_category: 'General',
       });
       if (error) errCount++;
       else okCount++;
@@ -699,6 +703,7 @@ export function EventAttendeesTab({ event, branding }: Props) {
               access_instructions: branding?.access_instructions ?? null,
             }}
             registrationCode={qrPreview.reg.registration_code}
+            category={qrPreview.reg.category || 'General'}
             qrToken={qrPreview.token}
             attendee={qrPreview.reg.attendees}
           />
@@ -739,6 +744,20 @@ export function EventAttendeesTab({ event, branding }: Props) {
           <div className="grid grid-cols-2 gap-3">
             <Input label="Teléfono" value={newPhone} onChange={(e) => setNewPhone(e.target.value)} />
             <Input label="Empresa / Institución" value={newCompany} onChange={(e) => setNewCompany(e.target.value)} />
+          </div>
+          <div>
+            <label className="block text-sm font-medium text-slate-700 mb-1.5">Categoría</label>
+            <select
+              value={newCategory}
+              onChange={(e) => setNewCategory(e.target.value)}
+              className="w-full h-10 px-3 text-sm bg-white border border-slate-300 rounded-xl"
+            >
+              {(event.available_categories || ['General', 'VIP', 'Ponente', 'Prensa']).map((cat) => (
+                <option key={cat} value={cat}>
+                  {cat}
+                </option>
+              ))}
+            </select>
           </div>
           <div className="flex justify-end gap-2 pt-3">
             <Button type="button" variant="ghost" onClick={() => setAddModalOpen(false)}>
