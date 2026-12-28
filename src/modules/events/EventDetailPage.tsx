@@ -188,7 +188,12 @@ export function EventDetailPage() {
         {tab === 'dashboard' && <EventDashboardTab event={event} />}
         {tab === 'attendees' && <EventAttendeesTab event={event} branding={branding} />}
         {tab === 'branding' && <EventBrandingEditor event={event} />}
-        {tab === 'form' && <EventFormBuilder event={event} onEventUpdated={loadEvent} />}
+        {tab === 'form' && (
+          <EventFormBuilder
+            event={event}
+            onEventUpdated={(updated) => setEvent(updated)}
+          />
+        )}
         {tab === 'certificates' && (
           <EventCertificatesTab event={event} branding={branding} onEventUpdated={loadEvent} />
         )}

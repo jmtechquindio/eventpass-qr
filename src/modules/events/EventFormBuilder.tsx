@@ -96,6 +96,9 @@ export function EventFormBuilder({ event, onEventUpdated }: Props) {
 
   const updateRule = async (patch: Partial<EventRecord>) => {
     if (!supabase) return;
+    const previous = event;
+    // Optimistic update so checkboxes and selects respond immediately
+    onEventUpdated({ ...event, ...patch });
     setSavingRules(true);
     setErrorMsg(null);
     const { data, error } = await supabase
@@ -106,6 +109,7 @@ export function EventFormBuilder({ event, onEventUpdated }: Props) {
       .single();
     setSavingRules(false);
     if (error) {
+      onEventUpdated(previous);
       setErrorMsg(error.message);
       return;
     }
