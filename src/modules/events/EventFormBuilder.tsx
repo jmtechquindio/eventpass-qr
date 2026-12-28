@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { ListChecks, Plus, Trash2 } from 'lucide-react';
 import { supabase } from '@/services/supabase';
 import type { EventRecord, FieldType, RegistrationField } from '@/types/domain';
@@ -19,6 +19,7 @@ export function EventFormBuilder({ event, onEventUpdated }: Props) {
   const [newOptions, setNewOptions] = useState('');
   const [savingRules, setSavingRules] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
+  const updateSeqRef = useRef(0);
 
   const loadFields = async () => {
     if (!supabase) return;
@@ -96,6 +97,7 @@ export function EventFormBuilder({ event, onEventUpdated }: Props) {
 
   const updateRule = async (patch: Partial<EventRecord>) => {
     if (!supabase) return;
+    const seq = ++updateSeqRef.current;
     const previous = event;
     // Optimistic update so checkboxes and selects respond immediately
     onEventUpdated({ ...event, ...patch });
@@ -107,13 +109,17 @@ export function EventFormBuilder({ event, onEventUpdated }: Props) {
       .eq('id', event.id)
       .select('*')
       .single();
-    setSavingRules(false);
-    if (error) {
-      onEventUpdated(previous);
+    if (seq === updateSeqRef.current) {
+      setSavingRules(false);
+      if (error) {
+        onEventUpdated(previous);
+        setErrorMsg(error.message);
+        return;
+      }
+      if (data) onEventUpdated(data as EventRecord);
+    } else if (error) {
       setErrorMsg(error.message);
-      return;
     }
-    if (data) onEventUpdated(data as EventRecord);
   };
 
   return (
