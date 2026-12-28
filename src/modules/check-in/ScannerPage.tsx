@@ -118,8 +118,12 @@ export function ScannerPage() {
           code: 'SERVER_ERROR',
           message: error.message,
         });
+        navigator.vibrate?.([120, 60, 120]);
       } else {
-        setLastResult(data as CheckInResponse);
+        const res = data as CheckInResponse;
+        setLastResult(res);
+        if (res.status === 'green') navigator.vibrate?.(80);
+        else navigator.vibrate?.([120, 60, 120]);
       }
     } finally {
       setValidating(false);
@@ -284,15 +288,19 @@ export function ScannerPage() {
 
     if (error) {
       setLastResult({ status: 'red', code: 'SERVER_ERROR', message: error.message });
+      navigator.vibrate?.([120, 60, 120]);
     } else {
       const res = data as CheckInResponse;
       setLastResult(res);
       if (res.status === 'green') {
+        navigator.vibrate?.(80);
         setSearchResults((prev) =>
           prev.map((item) =>
             item.id === registrationId ? { ...item, checked_in_at: new Date().toISOString() } : item
           )
         );
+      } else {
+        navigator.vibrate?.([120, 60, 120]);
       }
     }
   };
@@ -496,34 +504,46 @@ export function ScannerPage() {
             </form>
 
             <div className="divide-y divide-slate-100 max-h-[280px] overflow-y-auto">
-              {searchResults.map((r) => (
-                <div key={r.id} className="py-3 flex items-center justify-between gap-3">
-                  <div className="min-w-0">
-                    <p className="text-sm font-semibold text-slate-900 truncate">
-                      {r.attendees.first_name} {r.attendees.last_name}
-                    </p>
-                    <p className="text-xs text-slate-500">
-                      {r.attendees.document_type} {r.attendees.document_number} · {r.registration_code}
-                    </p>
+              {searchResults.map((r) => {
+                const selectedEv = events.find((e) => e.id === selectedEventId);
+                const isDailyRecurring = Boolean(
+                  selectedEv?.is_recurring && selectedEv?.allow_multiple_checkins
+                );
+                const checkedInToday =
+                  Boolean(r.checked_in_at) &&
+                  new Date(r.checked_in_at!).toISOString().slice(0, 10) ===
+                    new Date().toISOString().slice(0, 10);
+                const blockManual = isDailyRecurring ? checkedInToday : Boolean(r.checked_in_at);
+
+                return (
+                  <div key={r.id} className="py-3 flex items-center justify-between gap-3">
+                    <div className="min-w-0">
+                      <p className="text-sm font-semibold text-slate-900 truncate">
+                        {r.attendees.first_name} {r.attendees.last_name}
+                      </p>
+                      <p className="text-xs text-slate-500">
+                        {r.attendees.document_type} {r.attendees.document_number} · {r.registration_code}
+                      </p>
+                    </div>
+                    {blockManual ? (
+                      <span className="text-xs font-medium text-emerald-700 bg-emerald-50 px-2.5 py-1 rounded-full shrink-0">
+                        {isDailyRecurring ? 'Ingresó hoy' : 'Ingresó'}
+                      </span>
+                    ) : (
+                      <Button
+                        size="sm"
+                        variant="secondary"
+                        loading={validating}
+                        disabled={!isOnline}
+                        onClick={() => handleManualCheckIn(r.id)}
+                      >
+                        <UserCheck className="h-3.5 w-3.5" />
+                        {isDailyRecurring && r.checked_in_at ? 'Registrar Hoy' : 'Registrar'}
+                      </Button>
+                    )}
                   </div>
-                  {r.checked_in_at ? (
-                    <span className="text-xs font-medium text-emerald-700 bg-emerald-50 px-2.5 py-1 rounded-full shrink-0">
-                      Ingresó
-                    </span>
-                  ) : (
-                    <Button
-                      size="sm"
-                      variant="secondary"
-                      loading={validating}
-                      disabled={!isOnline}
-                      onClick={() => handleManualCheckIn(r.id)}
-                    >
-                      <UserCheck className="h-3.5 w-3.5" />
-                      Registrar
-                    </Button>
-                  )}
-                </div>
-              ))}
+                );
+              })}
               {searchResults.length === 0 && searchQuery && !searching && (
                 <p className="text-xs text-slate-500 text-center py-6">
                   No se encontraron asistentes con ese criterio.

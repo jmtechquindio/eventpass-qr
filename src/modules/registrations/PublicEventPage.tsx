@@ -252,14 +252,16 @@ export function PublicEventPage() {
                 </span>
               </div>
 
-              {branding.welcome_message && (
+              {(branding.welcome_title || branding.welcome_message) && (
                 <div className="space-y-1">
                   {branding.welcome_title && (
                     <h2 className="text-base font-semibold text-slate-900">
                       {branding.welcome_title}
                     </h2>
                   )}
-                  <p className="text-sm text-slate-600">{branding.welcome_message}</p>
+                  {branding.welcome_message && (
+                    <p className="text-sm text-slate-600">{branding.welcome_message}</p>
+                  )}
                 </div>
               )}
 
