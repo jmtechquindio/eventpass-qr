@@ -1,5 +1,7 @@
 import { useEffect, useState } from 'react';
+import QRCodeLib from 'qrcode';
 import {
+  CalendarClock,
   Download,
   FileSpreadsheet,
   Mail,
@@ -75,6 +77,25 @@ export function EventAttendeesTab({ event, branding }: Props) {
   // Import state
   const [importRows, setImportRows] = useState<ParsedImportRow[]>([]);
   const [importing, setImporting] = useState(false);
+
+  // Recurring session QR issuance state
+  const [sessionDate, setSessionDate] = useState(() => new Date().toISOString().slice(0, 10));
+  const [issuingSessionQr, setIssuingSessionQr] = useState(false);
+  const [sendingSessionEmails, setSendingSessionEmails] = useState(false);
+  const [sessionQrResult, setSessionQrResult] = useState<{
+    session_date: string;
+    count: number;
+    credentials: {
+      registration_id: string;
+      registration_code: string;
+      category: string;
+      full_name: string;
+      document: string;
+      email: string;
+      session_date: string;
+      qr_token: string;
+    }[];
+  } | null>(null);
 
   useEffect(() => {
     const timer = setTimeout(() => setDebouncedSearch(search.trim()), 250);
@@ -385,6 +406,82 @@ export function EventAttendeesTab({ event, branding }: Props) {
     });
   };
 
+  const handleIssueSessionQrs = async () => {
+    if (!supabase) return;
+    setIssuingSessionQr(true);
+    setFeedback(null);
+    const { data, error } = await supabase.rpc('issue_recurring_qr_for_period', {
+      p_event_id: event.id,
+      p_session_date: sessionDate,
+    });
+    setIssuingSessionQr(false);
+
+    if (error) {
+      setFeedback({ type: 'err', text: error.message });
+      return;
+    }
+
+    const res = data as NonNullable<typeof sessionQrResult>;
+    setSessionQrResult(res);
+    setFeedback({
+      type: 'ok',
+      text: `Se generaron ${res.count} nuevos códigos QR de un solo uso para la sesión ${res.session_date}. Los QR anteriores quedaron revocados.`,
+    });
+  };
+
+  const handleSendSessionEmails = async () => {
+    if (!supabase || !sessionQrResult) return;
+    setSendingSessionEmails(true);
+    let sent = 0;
+    let failed = 0;
+
+    for (const cred of sessionQrResult.credentials) {
+      try {
+        const dataUrl = await QRCodeLib.toDataURL(cred.qr_token, { width: 420, margin: 2 });
+        const base64 = dataUrl.split(',')[1];
+        const { data, error } = await supabase.functions.invoke('send-accreditation-email', {
+          body: {
+            event_id: event.id,
+            registration_id: cred.registration_id,
+            template_type: 'accreditation_resend',
+            session_date: cred.session_date,
+            qr_base64: base64,
+          },
+        });
+        if (error || !(data as { sent?: boolean } | null)?.sent) failed++;
+        else sent++;
+      } catch {
+        failed++;
+      }
+    }
+
+    setSendingSessionEmails(false);
+    setFeedback({
+      type: sent > 0 ? 'ok' : 'err',
+      text: `Envío de nuevos QR (${sessionQrResult.session_date}): ${sent} enviados, ${failed} fallidos.`,
+    });
+  };
+
+  const handleDownloadSessionCsv = () => {
+    if (!sessionQrResult) return;
+    const headers = ['Codigo', 'Nombre', 'Documento', 'Correo', 'Categoria', 'FechaSesion', 'TokenQR'];
+    const lines = [headers.join(',')];
+    for (const c of sessionQrResult.credentials) {
+      lines.push(
+        [c.registration_code, c.full_name, c.document, c.email, c.category, c.session_date, c.qr_token]
+          .map((v) => `"${String(v ?? '').replace(/"/g, '""')}"`)
+          .join(',')
+      );
+    }
+    const blob = new Blob(['\ufeff' + lines.join('\n')], { type: 'text/csv;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `${event.slug}-qrs-${sessionQrResult.session_date}.csv`;
+    a.click();
+    URL.revokeObjectURL(url);
+  };
+
   return (
     <div className="space-y-5">
       {feedback && (
@@ -397,6 +494,39 @@ export function EventAttendeesTab({ event, branding }: Props) {
         >
           {feedback.text}
         </div>
+      )}
+
+      {/* Recurring Event: Issue New Per-Session QRs */}
+      {event.is_recurring && (
+        <Card className="border-blue-200 bg-blue-50/40">
+          <CardContent className="p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div className="flex items-start gap-3">
+              <div className="h-9 w-9 rounded-xl bg-[#0B2D5B] text-white flex items-center justify-center shrink-0">
+                <CalendarClock className="h-4 w-4 text-[#84D018]" />
+              </div>
+              <div>
+                <p className="text-sm font-semibold text-[#0B2D5B]">
+                  Evento Recurrente — Emisión de Nuevos QR por Día / Sesión
+                </p>
+                <p className="text-xs text-slate-600">
+                  Asigna un nuevo QR único para cada asistente en la fecha seleccionada (revoca los QR anteriores para evitar reutilización o ausencias).
+                </p>
+              </div>
+            </div>
+            <div className="flex flex-wrap items-center gap-2 shrink-0">
+              <input
+                type="date"
+                value={sessionDate}
+                onChange={(e) => setSessionDate(e.target.value)}
+                className="h-9 px-2.5 text-xs bg-white border border-slate-300 rounded-xl"
+              />
+              <Button size="sm" loading={issuingSessionQr} onClick={handleIssueSessionQrs}>
+                <QrCode className="h-3.5 w-3.5" />
+                Generar Nuevos QR
+              </Button>
+            </div>
+          </CardContent>
+        </Card>
       )}
 
       {/* Toolbar */}
@@ -856,6 +986,49 @@ export function EventAttendeesTab({ event, branding }: Props) {
             </div>
           )}
         </div>
+      </Modal>
+
+      {/* Recurring Session QRs Issued Modal */}
+      <Modal
+        open={Boolean(sessionQrResult)}
+        onClose={() => setSessionQrResult(null)}
+        title={`Nuevos QR Generados (${sessionQrResult?.session_date || ''})`}
+        description={`Se asignó un nuevo QR de un solo uso a ${sessionQrResult?.count ?? 0} asistentes inscritos.`}
+        maxWidth="max-w-2xl"
+      >
+        {sessionQrResult && (
+          <div className="space-y-4">
+            <div className="flex flex-wrap gap-2">
+              <Button
+                size="sm"
+                variant="primary"
+                loading={sendingSessionEmails}
+                onClick={handleSendSessionEmails}
+              >
+                <Mail className="h-4 w-4" />
+                Enviar Nuevo QR por Correo a Todos
+              </Button>
+              <Button size="sm" variant="outline" onClick={handleDownloadSessionCsv}>
+                <Download className="h-4 w-4" />
+                Descargar Listado (CSV)
+              </Button>
+            </div>
+
+            <div className="max-h-64 overflow-y-auto border border-slate-200 rounded-xl divide-y divide-slate-100">
+              {sessionQrResult.credentials.map((c) => (
+                <div key={c.registration_id} className="px-3.5 py-2.5 flex items-center justify-between gap-2 text-xs">
+                  <div className="min-w-0">
+                    <p className="font-semibold text-slate-900 truncate">{c.full_name}</p>
+                    <p className="text-slate-500 truncate">
+                      {c.document} · {c.email} · {c.registration_code}
+                    </p>
+                  </div>
+                  <Badge className={getCategoryStyle(c.category).badge}>{c.category}</Badge>
+                </div>
+              ))}
+            </div>
+          </div>
+        )}
       </Modal>
     </div>
   );
