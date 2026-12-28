@@ -186,6 +186,115 @@ export function EventFormBuilder({ event, onEventUpdated }: Props) {
             Exigir autorización de datos (Ley 1581 de 2012)
           </label>
 
+          {/* Recurrencia, Solo Asistencia y Opciones de Carnet/Certificado */}
+          <div className="md:col-span-2 pt-3 mt-1 border-t border-slate-100 space-y-4">
+            <p className="text-xs font-semibold uppercase tracking-wider text-slate-500">
+              Modalidad, Recurrencia y Entregables
+            </p>
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              <label className="flex items-center gap-2.5 text-sm text-slate-700 cursor-pointer">
+                <input
+                  type="checkbox"
+                  checked={Boolean(event.is_recurring)}
+                  onChange={(e) =>
+                    updateRule({
+                      is_recurring: e.target.checked,
+                      recurrence_rule: e.target.checked
+                        ? event.recurrence_rule === 'single' || !event.recurrence_rule
+                          ? 'daily'
+                          : event.recurrence_rule
+                        : 'single',
+                      allow_multiple_checkins: e.target.checked
+                        ? Boolean(event.allow_multiple_checkins)
+                        : false,
+                    })
+                  }
+                />
+                El evento se repite (múltiples días o sesiones)
+              </label>
+
+              {event.is_recurring && (
+                <Select
+                  label="Frecuencia de repetición"
+                  value={event.recurrence_rule || 'daily'}
+                  disabled={savingRules}
+                  onChange={(e) =>
+                    updateRule({
+                      recurrence_rule: e.target.value as EventRecord['recurrence_rule'],
+                    })
+                  }
+                >
+                  <option value="daily">Diario (varios días consecutivos)</option>
+                  <option value="weekly">Semanal</option>
+                  <option value="custom">Sesiones personalizadas</option>
+                </Select>
+              )}
+
+              {event.is_recurring && (
+                <label className="flex items-center gap-2.5 text-sm text-slate-700 cursor-pointer">
+                  <input
+                    type="checkbox"
+                    checked={Boolean(event.allow_multiple_checkins)}
+                    onChange={(e) => updateRule({ allow_multiple_checkins: e.target.checked })}
+                  />
+                  Permitir registrar asistencia 1 vez por día con el mismo QR
+                </label>
+              )}
+
+              <label className="flex items-center gap-2.5 text-sm font-medium text-slate-800 cursor-pointer">
+                <input
+                  type="checkbox"
+                  checked={Boolean(event.attendance_only)}
+                  onChange={(e) =>
+                    updateRule({
+                      attendance_only: e.target.checked,
+                      ...(e.target.checked
+                        ? { certificate_enabled: false, diploma_enabled: false, carnet_enabled: false }
+                        : {}),
+                    })
+                  }
+                />
+                Solo tomar asistencia (sin carnet ni certificado)
+              </label>
+
+              {!event.attendance_only && (
+                <>
+                  <label className="flex items-center gap-2.5 text-sm text-slate-700 cursor-pointer">
+                    <input
+                      type="checkbox"
+                      checked={Boolean(event.diploma_enabled ?? event.certificate_enabled)}
+                      onChange={(e) => {
+                        const nextDiploma = e.target.checked;
+                        const currentCarnet = Boolean(event.carnet_enabled ?? event.certificate_enabled);
+                        updateRule({
+                          diploma_enabled: nextDiploma,
+                          certificate_enabled: nextDiploma || currentCarnet,
+                        });
+                      }}
+                    />
+                    Habilitar Diploma / Certificado (opcional)
+                  </label>
+
+                  <label className="flex items-center gap-2.5 text-sm text-slate-700 cursor-pointer">
+                    <input
+                      type="checkbox"
+                      checked={Boolean(event.carnet_enabled ?? event.certificate_enabled)}
+                      onChange={(e) => {
+                        const nextCarnet = e.target.checked;
+                        const currentDiploma = Boolean(event.diploma_enabled ?? event.certificate_enabled);
+                        updateRule({
+                          carnet_enabled: nextCarnet,
+                          certificate_enabled: nextCarnet || currentDiploma,
+                        });
+                      }}
+                    />
+                    Habilitar Carnet PDF (opcional)
+                  </label>
+                </>
+              )}
+            </div>
+          </div>
+
           <Input
             label="URL Política de Tratamiento de Datos (opcional)"
             placeholder="https://tuorganizacion.com/privacidad"

@@ -65,6 +65,12 @@ export interface EventRecord {
   privacy_policy_url: string | null;
   privacy_notice_text: string | null;
   certificate_enabled: boolean;
+  diploma_enabled?: boolean;
+  carnet_enabled?: boolean;
+  attendance_only?: boolean;
+  is_recurring?: boolean;
+  recurrence_rule?: 'single' | 'daily' | 'weekly' | 'custom';
+  allow_multiple_checkins?: boolean;
   certificate_min_checkins: number;
   certificate_signer_name: string | null;
   certificate_signer_title: string | null;

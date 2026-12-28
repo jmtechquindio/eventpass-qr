@@ -63,7 +63,10 @@ interface PassLookupResult {
     name: string;
     starts_at: string;
     location: string | null;
+    attendance_only?: boolean;
     certificate_enabled: boolean;
+    diploma_enabled?: boolean;
+    carnet_enabled?: boolean;
     certificate_signer_name: string | null;
     certificate_signer_title: string | null;
     diploma_template_url?: string | null;
@@ -369,64 +372,68 @@ export function PublicHomePage() {
                       <p className="text-xs text-slate-600">
                         Tu inscripción está confirmada, pero aún no registras ingreso por QR en el evento.
                       </p>
-                    ) : !passResult.event.certificate_enabled ? (
+                    ) : passResult.event.attendance_only || !passResult.event.certificate_enabled ? (
                       <p className="text-xs text-slate-600">
-                        Tu asistencia fue confirmada. El organizador aún no ha habilitado la descarga pública de diplomas/carnets para este evento.
+                        Tu asistencia fue confirmada. Este evento está configurado únicamente para registro de asistencia (sin descarga de diploma ni carnet).
                       </p>
                     ) : (
                       <div className="flex flex-wrap gap-2 pt-1">
-                        <Button
-                          size="sm"
-                          variant="primary"
-                          onClick={() =>
-                            generateDiplomaPdf({
-                              eventName: passResult.event!.name,
-                              startsAt: passResult.event!.starts_at,
-                              location: passResult.event!.location,
-                              organizerName: passResult.branding?.organizer_display_name ?? null,
-                              primaryColor: passResult.branding?.primary_color || '#0B2D5B',
-                              secondaryColor: passResult.branding?.secondary_color || '#0077C8',
-                              signerName: passResult.event!.certificate_signer_name,
-                              signerTitle: passResult.event!.certificate_signer_title,
-                              registrationCode: passResult.registration_code!,
-                              category: passResult.category || 'General',
-                              diplomaTemplateUrl: passResult.event!.diploma_template_url,
-                              carnetTemplateUrl: passResult.event!.carnet_template_url,
-                              diplomaLayout: passResult.event!.diploma_layout,
-                              carnetLayout: passResult.event!.carnet_layout,
-                              attendee: passResult.attendee!,
-                            })
-                          }
-                        >
-                          <Award className="h-4 w-4" />
-                          Descargar Diploma PDF
-                        </Button>
-                        <Button
-                          size="sm"
-                          variant="secondary"
-                          onClick={() =>
-                            generateCarnetPdf({
-                              eventName: passResult.event!.name,
-                              startsAt: passResult.event!.starts_at,
-                              location: passResult.event!.location,
-                              organizerName: passResult.branding?.organizer_display_name ?? null,
-                              primaryColor: passResult.branding?.primary_color || '#0B2D5B',
-                              secondaryColor: passResult.branding?.secondary_color || '#0077C8',
-                              signerName: passResult.event!.certificate_signer_name,
-                              signerTitle: passResult.event!.certificate_signer_title,
-                              registrationCode: passResult.registration_code!,
-                              category: passResult.category || 'General',
-                              diplomaTemplateUrl: passResult.event!.diploma_template_url,
-                              carnetTemplateUrl: passResult.event!.carnet_template_url,
-                              diplomaLayout: passResult.event!.diploma_layout,
-                              carnetLayout: passResult.event!.carnet_layout,
-                              attendee: passResult.attendee!,
-                            })
-                          }
-                        >
-                          <IdCard className="h-4 w-4" />
-                          Descargar Carnet PDF
-                        </Button>
+                        {(passResult.event.diploma_enabled ?? passResult.event.certificate_enabled) && (
+                          <Button
+                            size="sm"
+                            variant="primary"
+                            onClick={() =>
+                              generateDiplomaPdf({
+                                eventName: passResult.event!.name,
+                                startsAt: passResult.event!.starts_at,
+                                location: passResult.event!.location,
+                                organizerName: passResult.branding?.organizer_display_name ?? null,
+                                primaryColor: passResult.branding?.primary_color || '#0B2D5B',
+                                secondaryColor: passResult.branding?.secondary_color || '#0077C8',
+                                signerName: passResult.event!.certificate_signer_name,
+                                signerTitle: passResult.event!.certificate_signer_title,
+                                registrationCode: passResult.registration_code!,
+                                category: passResult.category || 'General',
+                                diplomaTemplateUrl: passResult.event!.diploma_template_url,
+                                carnetTemplateUrl: passResult.event!.carnet_template_url,
+                                diplomaLayout: passResult.event!.diploma_layout,
+                                carnetLayout: passResult.event!.carnet_layout,
+                                attendee: passResult.attendee!,
+                              })
+                            }
+                          >
+                            <Award className="h-4 w-4" />
+                            Descargar Diploma PDF
+                          </Button>
+                        )}
+                        {(passResult.event.carnet_enabled ?? passResult.event.certificate_enabled) && (
+                          <Button
+                            size="sm"
+                            variant="secondary"
+                            onClick={() =>
+                              generateCarnetPdf({
+                                eventName: passResult.event!.name,
+                                startsAt: passResult.event!.starts_at,
+                                location: passResult.event!.location,
+                                organizerName: passResult.branding?.organizer_display_name ?? null,
+                                primaryColor: passResult.branding?.primary_color || '#0B2D5B',
+                                secondaryColor: passResult.branding?.secondary_color || '#0077C8',
+                                signerName: passResult.event!.certificate_signer_name,
+                                signerTitle: passResult.event!.certificate_signer_title,
+                                registrationCode: passResult.registration_code!,
+                                category: passResult.category || 'General',
+                                diplomaTemplateUrl: passResult.event!.diploma_template_url,
+                                carnetTemplateUrl: passResult.event!.carnet_template_url,
+                                diplomaLayout: passResult.event!.diploma_layout,
+                                carnetLayout: passResult.event!.carnet_layout,
+                                attendee: passResult.attendee!,
+                              })
+                            }
+                          >
+                            <IdCard className="h-4 w-4" />
+                            Descargar Carnet PDF
+                          </Button>
+                        )}
                       </div>
                     )}
                   </div>

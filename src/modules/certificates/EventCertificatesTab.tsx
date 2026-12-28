@@ -49,7 +49,14 @@ const DEFAULT_CARNET_LAYOUT: TemplateTextLayout = {
 };
 
 export function EventCertificatesTab({ event, branding, onEventUpdated }: Props) {
-  const [enabled, setEnabled] = useState(event.certificate_enabled);
+  const [attendanceOnly, setAttendanceOnly] = useState(Boolean(event.attendance_only));
+  const [diplomaEnabled, setDiplomaEnabled] = useState(
+    Boolean(event.diploma_enabled ?? event.certificate_enabled)
+  );
+  const [carnetEnabled, setCarnetEnabled] = useState(
+    Boolean(event.carnet_enabled ?? event.certificate_enabled)
+  );
+  const enabled = !attendanceOnly && (diplomaEnabled || carnetEnabled);
   const [minCheckins, setMinCheckins] = useState(event.certificate_min_checkins || 1);
   const [signerName, setSignerName] = useState(event.certificate_signer_name || '');
   const [signerTitle, setSignerTitle] = useState(event.certificate_signer_title || '');
@@ -154,7 +161,10 @@ export function EventCertificatesTab({ event, branding, onEventUpdated }: Props)
     const { error } = await supabase
       .from('events')
       .update({
-        certificate_enabled: enabled,
+        attendance_only: attendanceOnly,
+        diploma_enabled: attendanceOnly ? false : diplomaEnabled,
+        carnet_enabled: attendanceOnly ? false : carnetEnabled,
+        certificate_enabled: !attendanceOnly && (diplomaEnabled || carnetEnabled),
         certificate_min_checkins: minCheckins,
         certificate_signer_name: signerName || null,
         certificate_signer_title: signerTitle || null,
@@ -230,15 +240,40 @@ export function EventCertificatesTab({ event, branding, onEventUpdated }: Props)
           </CardHeader>
           <CardContent>
             <form onSubmit={handleSaveConfig} className="space-y-4">
-              <label className="flex items-center gap-2.5 text-sm font-medium text-slate-800 cursor-pointer">
-                <input
-                  type="checkbox"
-                  checked={enabled}
-                  onChange={(e) => setEnabled(e.target.checked)}
-                  className="h-4 w-4 rounded border-slate-300"
-                />
-                Habilitar generación después de confirmar ingreso
-              </label>
+              <div className="space-y-2 p-3 rounded-xl bg-slate-50 border border-slate-200">
+                <label className="flex items-center gap-2.5 text-sm font-medium text-slate-800 cursor-pointer">
+                  <input
+                    type="checkbox"
+                    checked={attendanceOnly}
+                    onChange={(e) => setAttendanceOnly(e.target.checked)}
+                    className="h-4 w-4 rounded border-slate-300"
+                  />
+                  Solo tomar asistencia (desactiva diploma y carnet)
+                </label>
+
+                {!attendanceOnly && (
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 pt-1">
+                    <label className="flex items-center gap-2 text-xs font-medium text-slate-700 cursor-pointer">
+                      <input
+                        type="checkbox"
+                        checked={diplomaEnabled}
+                        onChange={(e) => setDiplomaEnabled(e.target.checked)}
+                        className="h-4 w-4 rounded border-slate-300"
+                      />
+                      Emitir Diploma / Certificado
+                    </label>
+                    <label className="flex items-center gap-2 text-xs font-medium text-slate-700 cursor-pointer">
+                      <input
+                        type="checkbox"
+                        checked={carnetEnabled}
+                        onChange={(e) => setCarnetEnabled(e.target.checked)}
+                        className="h-4 w-4 rounded border-slate-300"
+                      />
+                      Emitir Carnet PDF
+                    </label>
+                  </div>
+                )}
+              </div>
 
               {/* Upload buttons */}
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
@@ -582,30 +617,32 @@ export function EventCertificatesTab({ event, branding, onEventUpdated }: Props)
           </div>
           <div className="flex flex-wrap items-center gap-2">
             <Badge className={enabled ? 'bg-emerald-100 text-emerald-700' : 'bg-slate-100 text-slate-600'}>
-              {enabled ? 'Emisión Activa' : 'Deshabilitado'}
+              {attendanceOnly ? 'Solo Asistencia' : enabled ? 'Emisión Activa' : 'Deshabilitado'}
             </Badge>
-            {eligibleRegs.length > 0 && (
+            {eligibleRegs.length > 0 && enabled && (
               <>
-                <Button
-                  size="sm"
-                  variant="outline"
-                  disabled={!enabled}
-                  loading={batchLoading === 'diploma'}
-                  onClick={() => handleBatchGenerate('diploma')}
-                >
-                  <Award className="h-3.5 w-3.5" />
-                  Generar Todos los Diplomas
-                </Button>
-                <Button
-                  size="sm"
-                  variant="secondary"
-                  disabled={!enabled}
-                  loading={batchLoading === 'carnet'}
-                  onClick={() => handleBatchGenerate('carnet')}
-                >
-                  <IdCard className="h-3.5 w-3.5" />
-                  Generar Todos los Carnets
-                </Button>
+                {diplomaEnabled && (
+                  <Button
+                    size="sm"
+                    variant="outline"
+                    loading={batchLoading === 'diploma'}
+                    onClick={() => handleBatchGenerate('diploma')}
+                  >
+                    <Award className="h-3.5 w-3.5" />
+                    Generar Todos los Diplomas
+                  </Button>
+                )}
+                {carnetEnabled && (
+                  <Button
+                    size="sm"
+                    variant="secondary"
+                    loading={batchLoading === 'carnet'}
+                    onClick={() => handleBatchGenerate('carnet')}
+                  >
+                    <IdCard className="h-3.5 w-3.5" />
+                    Generar Todos los Carnets
+                  </Button>
+                )}
               </>
             )}
           </div>
@@ -630,24 +667,31 @@ export function EventCertificatesTab({ event, branding, onEventUpdated }: Props)
                   </p>
                 </div>
                 <div className="flex flex-wrap gap-2">
-                  <Button
-                    size="sm"
-                    variant="outline"
-                    disabled={!enabled}
-                    onClick={() => generateDiplomaPdf(buildInput(reg))}
-                  >
-                    <Award className="h-3.5 w-3.5" />
-                    Generar Diploma
-                  </Button>
-                  <Button
-                    size="sm"
-                    variant="secondary"
-                    disabled={!enabled}
-                    onClick={() => generateCarnetPdf(buildInput(reg))}
-                  >
-                    <IdCard className="h-3.5 w-3.5" />
-                    Generar Carnet
-                  </Button>
+                  {(!attendanceOnly && diplomaEnabled) && (
+                    <Button
+                      size="sm"
+                      variant="outline"
+                      onClick={() => generateDiplomaPdf(buildInput(reg))}
+                    >
+                      <Award className="h-3.5 w-3.5" />
+                      Generar Diploma
+                    </Button>
+                  )}
+                  {(!attendanceOnly && carnetEnabled) && (
+                    <Button
+                      size="sm"
+                      variant="secondary"
+                      onClick={() => generateCarnetPdf(buildInput(reg))}
+                    >
+                      <IdCard className="h-3.5 w-3.5" />
+                      Generar Carnet
+                    </Button>
+                  )}
+                  {!enabled && (
+                    <span className="text-xs text-slate-400 italic">
+                      Solo registro de asistencia
+                    </span>
+                  )}
                 </div>
               </div>
             ))
